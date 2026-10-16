@@ -1,56 +1,52 @@
-# 💅 Glam - Plataforma de Beleza em Casa
+# Glam
 
-**Glam** é uma plataforma digital onde os clientes podem contratar serviços de beleza diretamente com profissionais especializados, para atendimento no conforto de casa. Com um catálogo de cabeleireiros, barbeiros, manicures e maquiadores, o site oferece uma experiência moderna, prática e visualmente atrativa.
+A front-end prototype for discovering beauty professionals and exploring an appointment-booking flow, with services offered at home or at a professional's location.
 
-![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Contributions](https://img.shields.io/badge/contributions-bem--vindas-brightgreen)
+Developed as an academic project at Colégio Nossa Senhora de Lourdes between August and December 2024.
 
----
+## Project features
 
-## 📸 Demonstração
+- A directory of hairdressers, barbers, manicurists, and makeup artists.
+- Professional cards and portfolio modals populated with demonstration data.
+- Sign-up, login, and user-area screens.
+- A calendar for selecting dates and a visual booking flow.
+- Address lookup by Brazilian postal code through the ViaCEP API.
 
-> ![Demonstração da Glam](https://user-images.githubusercontent.com/seu-usuario/glam-demo.gif)
+Sign-up, login, and booking are interface simulations. This repository does not include server-side authentication or a database.
 
-*Demonstração do site exibindo os cards de profissionais e o pop-up com o portfólio.*
+## Technologies
 
----
-
-## ⚙️ Funcionalidades
-
-- Cadastro e exibição de profissionais da beleza
-- Visualização de cards com nome, categoria e imagem do profissional
-- Pop-up com portfólio de até 4 fotos por profissional
-- Filtragem por categoria:
-  - Cabeleireiros
-  - Barbeiros
-  - Manicures
-  - Maquiadores
-- Agendamento de serviços com data, horário e localização
-- Layout 100% responsivo para dispositivos móveis
-
----
-
-## 🚀 Tecnologias utilizadas
-
-### Front-end
-- HTML5
-- CSS3
+- HTML5 and CSS3
 - JavaScript
-- React.js
-- Tailwind CSS
+- Bootstrap 5.3.3 and Bootstrap Icons
+- ViaCEP
 
-### Back-end
-- Node.js
-- Express.js
+Bootstrap, icons, and fonts are loaded through CDNs.
 
-### Banco de dados
-- MongoDB (via Mongoose)
+## Run locally
 
-### Outros
-- React Modal (para pop-ups)
-- Swiper.js (para carrossel de portfólio)
-- Vercel (deploy Front-end)
-- Render (deploy Back-end)
+```bash
+git clone https://github.com/vitorrampazzi/Glam.git
+cd Glam
+```
 
----
+Open `index.html` in a browser, or serve the folder with the Live Server extension in VS Code.
+
+There are no dependencies to install and no build step. An internet connection is needed for the CDN assets and postal-code lookup.
+
+**Image assets:** some pages reference images that are not included in this repository, so photos and portfolios may appear incomplete.
+
+## Repository structure
+
+| Path | Purpose |
+| --- | --- |
+| `index.html` | Home page and professional directory |
+| `paginas de profissionais/` | Pages for each professional category |
+| `CriarConta.html` and `user.html` | Sign-up and user-area screens |
+| `reservar.html` and `concluido.html` | Visual booking flow |
+| `js/` | Demonstration data and browser interactions |
+| `css/` | Interface styles |
+
+## What I practiced
+
+Building pages with Bootstrap, manipulating the DOM, handling form events, composing modals, and consuming a public API.
