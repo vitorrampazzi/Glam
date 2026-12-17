@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Avatar } from '../components/Avatar';
 import { DemoNotice } from '../components/DemoNotice';
@@ -123,10 +123,10 @@ export default function AccountPage() {
   const historico = bookings?.filter((b) => !ehProximo(b)).reverse() ?? [];
   const carregando = bookings === null && !failed;
 
-  // A ordem importa: navegar antes de sair evita o redirecionamento para /entrar.
-  async function sair() {
-    await navigate('/', { replace: true });
-    signOut();
+  // Mesma transição: a rota "/" e o usuário nulo entram juntos, sem passar pelo RequireAuth.
+  function sair() {
+    navigate('/', { replace: true });
+    startTransition(() => signOut());
   }
 
   async function cancelar(id: string) {
