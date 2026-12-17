@@ -25,6 +25,10 @@ export interface Professional {
   endereco: string | null;
   servicos: string[];
   bio: string;
+  /** Foto de perfil (caminho em /public). */
+  foto: string;
+  /** Até 4 fotos de trabalhos (caminhos em /public). */
+  portfolio: string[];
 }
 
 export interface Address {

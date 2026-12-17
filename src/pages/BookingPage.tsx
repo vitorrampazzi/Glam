@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AddressFields, EMPTY_ADDRESS } from '../components/AddressFields';
-import { Avatar } from '../components/Avatar';
 import { Calendar } from '../components/Calendar';
 import { DemoNotice } from '../components/DemoNotice';
 import { Icon } from '../components/Icon';
 import { usePageTitle } from '../components/PageTitle';
+import { ProfilePhoto } from '../components/ProfilePhoto';
 import { Rating } from '../components/Rating';
 import { useAuth } from '../context/AuthContext';
 import { getCategory, LOCATION_LABEL } from '../data/categories';
@@ -375,7 +375,7 @@ function BookingForm({ professional, user }: { professional: Professional; user:
         </form>
 
         <section className="card booking__aside" aria-label="Resumo do profissional">
-          <Avatar name={professional.nome} size={88} />
+          <ProfilePhoto src={professional.foto} name={professional.nome} size={88} eager />
           <h2 className="booking__aside-name">{professional.nome}</h2>
           <p className="booking__aside-category">{getCategory(professional.categoria)?.label ?? ''}</p>
           <Rating value={professional.avaliacao} />

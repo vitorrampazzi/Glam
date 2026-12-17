@@ -24,16 +24,14 @@ Ver `docs/harness/REGRAS.md` (leitura obrigatória e inteira).
 
 ## 5. Ambientes, publicação e CI
 - Local: `npm install`, `npm run dev`. Qualidade: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
-- Publicação prevista na Vercel (preset Vite, `vercel.json` com rewrite de SPA). A hospedagem antiga não foi identificada; o dono decide onde publicar.
+- Publicado na Vercel (projeto "glam", preset Vite, `vercel.json` com rewrite de SPA): https://glam-ruddy.vercel.app.
 - CI: `.github/workflows/quality.yml` roda lint, tipos, testes e build em toda PR.
 - PR para `main`, merge squash, só com autorização do dono.
 
 ## 6. Estado do produto (17/12/2026)
-Reescrita completa do protótipo HTML/CSS/JS + Bootstrap para Vite + React + TypeScript, sem backend.
+Reescrita completa do protótipo HTML/CSS/JS + Bootstrap para Vite + React + TypeScript, sem backend. Fotos originais otimizadas em `public/img/` (hero, profissionais, portfólio, equipe).
 
 ## 7. Pendências com o dono
-- Onde publicar (hospedagem antiga não identificada).
-- Fotos reais dos profissionais e da equipe (não estão no repositório).
 - Backend e banco (fase futura).
 
 ## 8. Ferramentas de coordenação

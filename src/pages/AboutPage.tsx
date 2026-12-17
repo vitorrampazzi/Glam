@@ -1,5 +1,7 @@
 import { Avatar } from '../components/Avatar';
 import { usePageTitle } from '../components/PageTitle';
+import { ProfilePhoto } from '../components/ProfilePhoto';
+import { TEAM_PHOTOS } from '../data/media';
 import './AboutPage.css';
 
 const TEAM = [
@@ -33,15 +35,22 @@ export default function AboutPage() {
 
       <h2>E aqui está nosso grupo do nosso TCC!</h2>
       <ul className="grid grid--3 about__team">
-        {TEAM.map((membro) => (
-          <li key={membro.nome}>
-            <article className="card card--dark about-member">
-              <Avatar name={membro.nome} size={112} />
-              <h3>{membro.nome}</h3>
-              <p>{membro.funcao}</p>
-            </article>
-          </li>
-        ))}
+        {TEAM.map((membro) => {
+          const foto = TEAM_PHOTOS[membro.nome];
+          return (
+            <li key={membro.nome}>
+              <article className="card card--dark about-member">
+                {foto ? (
+                  <ProfilePhoto src={foto} name={membro.nome} size={112} />
+                ) : (
+                  <Avatar name={membro.nome} size={112} />
+                )}
+                <h3>{membro.nome}</h3>
+                <p>{membro.funcao}</p>
+              </article>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

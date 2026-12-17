@@ -8,6 +8,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    css: false,
+    // Só o CSS da home é processado, para os testes lerem a animação com ?raw.
+    css: { include: [/HomePage\.css/] },
   },
 });

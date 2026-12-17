@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { getCategory } from '../data/categories';
 import { formatCurrency } from '../lib/format';
 import type { Professional } from '../types';
-import { Avatar } from './Avatar';
+import { ProfilePhoto } from './ProfilePhoto';
 import { Rating } from './Rating';
 import './ProfessionalCard.css';
 
@@ -10,7 +10,7 @@ export function ProfessionalCard({ professional: p }: { professional: Profession
   const category = getCategory(p.categoria);
   return (
     <article className="card card--hover pro-card">
-      <Avatar name={p.nome} size={88} />
+      <ProfilePhoto src={p.foto} name={p.nome} size={88} decorative />
       <h3 className="pro-card__name">{p.nome}</h3>
       <p className="pro-card__category">{category?.label}</p>
       <div className="pro-card__meta">

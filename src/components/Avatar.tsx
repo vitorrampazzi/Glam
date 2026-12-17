@@ -6,7 +6,7 @@ interface AvatarProps {
   size?: number;
 }
 
-/** Avatar com iniciais. As fotos do protótipo original nunca foram versionadas. */
+/** Avatar com iniciais: reserva para quando não há foto ou a foto não carrega. */
 export function Avatar({ name, size = 96 }: AvatarProps) {
   let hash = 0;
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;

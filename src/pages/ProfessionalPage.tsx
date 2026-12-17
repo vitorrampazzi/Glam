@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import { Avatar } from '../components/Avatar';
 import { DemoNotice } from '../components/DemoNotice';
 import { Icon } from '../components/Icon';
 import { usePageTitle } from '../components/PageTitle';
+import { ProfilePhoto } from '../components/ProfilePhoto';
 import { Rating } from '../components/Rating';
 import { getCategory, LOCATION_LABEL } from '../data/categories';
 import { formatCurrency } from '../lib/format';
@@ -79,7 +79,7 @@ export default function ProfessionalPage() {
       </Link>
 
       <div className="card pro-profile__summary">
-        <Avatar name={professional.nome} size={128} />
+        <ProfilePhoto src={professional.foto} name={professional.nome} size={128} eager />
         <h1 className="pro-profile__name">{professional.nome}</h1>
         <p>{category?.label}</p>
         <Rating value={professional.avaliacao} />
@@ -112,6 +112,27 @@ export default function ProfessionalPage() {
 
         <h2>Sobre</h2>
         <p>{professional.bio}</p>
+
+        {professional.portfolio.length > 0 && (
+          <>
+            <h2>Portfólio</h2>
+            <ul className="pro-profile__portfolio">
+              {professional.portfolio.map((foto, indice) => (
+                <li key={foto}>
+                  <img
+                    src={foto}
+                    alt={`Trabalho ${indice + 1} de ${professional.nome}`}
+                    width={400}
+                    height={400}
+                    loading="lazy"
+                    decoding="async"
+                    className="pro-profile__work"
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </section>
   );

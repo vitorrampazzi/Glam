@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { CATEGORIES } from '../data/categories';
+import { HERO_PHOTOS } from '../data/media';
 import { listFeatured } from '../services/catalog';
 import type { CategoryId, Professional } from '../types';
 import { DemoNotice } from '../components/DemoNotice';
@@ -9,13 +10,6 @@ import type { IconName } from '../components/Icon';
 import { ProfessionalCard } from '../components/ProfessionalCard';
 import { usePageTitle } from '../components/PageTitle';
 import './HomePage.css';
-
-const ICONE_CATEGORIA: Record<CategoryId, IconName> = {
-  barbeiro: 'scissors',
-  cabeleireiro: 'person',
-  manicure: 'thumb',
-  maquiador: 'star',
-};
 
 const VER_TODOS: Record<CategoryId, string> = {
   barbeiro: 'Ver todos os barbeiros',
@@ -172,16 +166,20 @@ export default function HomePage() {
           <p className="home-hero__note">Projeto de portfólio com profissionais e preços de demonstração.</p>
         </div>
 
-        <ul className="home-mosaic" aria-label="Categorias de profissionais">
-          {CATEGORIES.map((c) => (
-            <li key={c.id}>
-              <Link to={`/profissionais/${c.id}`} className="home-mosaic__tile">
-                <Icon name={ICONE_CATEGORIA[c.id]} size={40} />
-                <span className="home-mosaic__name">{c.plural}</span>
-              </Link>
-            </li>
+        <div className="home-hero__photos" aria-hidden="true">
+          {HERO_PHOTOS.map((src, indice) => (
+            <img
+              key={src}
+              src={src}
+              alt=""
+              width={600}
+              height={800}
+              loading={indice < 4 ? 'eager' : 'lazy'}
+              decoding="async"
+              className={`home-hero__photo ${indice % 2 === 0 ? 'home-hero__photo--a' : 'home-hero__photo--b'}`}
+            />
           ))}
-        </ul>
+        </div>
       </section>
 
       <section id="como-funciona" className="container section">

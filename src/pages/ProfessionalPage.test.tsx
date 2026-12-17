@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderRoute } from '../test/renderRoute';
 import * as catalog from '../services/catalog';
 
@@ -25,6 +25,33 @@ describe('ProfessionalPage', () => {
       'href',
       '/profissionais/cabeleireiro',
     );
+  });
+
+  it('mostra a foto do perfil', async () => {
+    renderRoute('/profissional/cabeleireiro-ana-silva');
+    await screen.findByRole('heading', { level: 1, name: 'Ana Silva' });
+    expect(screen.getByRole('img', { name: 'Ana Silva' })).toHaveAttribute(
+      'src',
+      '/img/profissionais/cabeleireiro-ana-silva.webp',
+    );
+  });
+
+  it('mostra a seção Portfólio com 4 fotos e alt descritivo', async () => {
+    renderRoute('/profissional/cabeleireiro-ana-silva');
+    await screen.findByRole('heading', { level: 1, name: 'Ana Silva' });
+    expect(screen.getByRole('heading', { level: 2, name: 'Portfólio' })).toBeInTheDocument();
+    for (let n = 1; n <= 4; n++) {
+      const trabalho = screen.getByRole('img', { name: `Trabalho ${n} de Ana Silva` });
+      expect(trabalho.getAttribute('src') ?? '').toMatch(/^\/img\/portfolio\/cabeleireiro-ana-silva-/);
+    }
+  });
+
+  it('se a foto do perfil falhar, aparece o avatar de iniciais', async () => {
+    renderRoute('/profissional/cabeleireiro-ana-silva');
+    await screen.findByRole('heading', { level: 1, name: 'Ana Silva' });
+    fireEvent.error(screen.getByRole('img', { name: 'Ana Silva' }));
+    expect(screen.getByText('AS')).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /^Trabalho \d de Ana Silva$/ })).toHaveLength(4);
   });
 
   it('Lucas atende só em domicílio e não mostra endereço de estabelecimento', async () => {

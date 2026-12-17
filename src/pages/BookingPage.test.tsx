@@ -143,6 +143,16 @@ describe('BookingPage', () => {
     expect(screen.getByRole('group', { name: 'Endereço do atendimento' })).toBeInTheDocument();
   });
 
+  it('mostra a foto do profissional no resumo da reserva', async () => {
+    await criarContaLogada();
+    renderRoute('/reservar/cabeleireiro-ana-silva');
+    await screen.findByRole('heading', { level: 1, name: 'Reservar com Ana Silva' });
+    expect(screen.getByRole('img', { name: 'Ana Silva' })).toHaveAttribute(
+      'src',
+      '/img/profissionais/cabeleireiro-ana-silva.webp',
+    );
+  });
+
   it('Camila atende só no estabelecimento e mostra o endereço', async () => {
     await criarContaLogada();
     renderRoute('/reservar/cabeleireiro-camila-pereira');

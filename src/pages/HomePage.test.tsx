@@ -2,6 +2,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderRoute } from '../test/renderRoute';
 import * as catalog from '../services/catalog';
+import { HERO_PHOTOS } from '../data/media';
+import css from './HomePage.css?raw';
 
 function secao(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -90,20 +92,6 @@ describe('HomePage', () => {
     expect(cabeleireiros.getByRole('heading', { level: 3, name: 'Sofia Ribeiro' })).toBeInTheDocument();
   });
 
-  it('o mosaico de categorias tem 4 links', async () => {
-    renderRoute('/');
-    const mosaico = within(screen.getByRole('list', { name: 'Categorias de profissionais' }));
-    const links = mosaico.getAllByRole('link');
-    expect(links).toHaveLength(4);
-    expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/profissionais/barbeiro',
-      '/profissionais/cabeleireiro',
-      '/profissionais/manicure',
-      '/profissionais/maquiador',
-    ]);
-    await screen.findByRole('region', { name: 'Barbeiros' });
-  });
-
   it('a URL com âncora rola até a seção', async () => {
     const rolagem = vi.spyOn(Element.prototype, 'scrollIntoView');
     renderRoute('/#vantagens');
@@ -133,5 +121,95 @@ describe('HomePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível carregar os profissionais. Tente novamente mais tarde.',
     );
+  });
+
+  describe('topo animado', () => {
+    function fotosDoTopo(): HTMLImageElement[] {
+      return Array.from(document.querySelectorAll<HTMLImageElement>('img.home-hero__photo'));
+    }
+
+    it('mostra 16 fotos do topo, decorativas, com src em /img/hero/', async () => {
+      renderRoute('/');
+      const fotos = fotosDoTopo();
+      expect(fotos).toHaveLength(16);
+      for (const foto of fotos) {
+        expect(foto).toHaveAttribute('alt', '');
+        expect(foto.getAttribute('src')).toMatch(/^\/img\/hero\/.*\.webp$/);
+        expect(foto.getAttribute('width')).toBeTruthy();
+        expect(foto.getAttribute('height')).toBeTruthy();
+        expect(foto).toHaveAttribute('decoding', 'async');
+      }
+      expect(fotos.map((f) => f.getAttribute('src'))).toEqual([...HERO_PHOTOS]);
+      await screen.findByRole('region', { name: 'Barbeiros' });
+    });
+
+    it('as fotos alternam as classes A e B, começando pela A', async () => {
+      renderRoute('/');
+      const fotos = fotosDoTopo();
+      fotos.forEach((foto, indice) => {
+        const esperada = indice % 2 === 0 ? 'home-hero__photo--a' : 'home-hero__photo--b';
+        expect(foto).toHaveClass(esperada);
+      });
+      await screen.findByRole('region', { name: 'Barbeiros' });
+    });
+
+    it('as 4 primeiras fotos carregam já e as demais sob demanda', async () => {
+      renderRoute('/');
+      const fotos = fotosDoTopo();
+      expect(fotos[0]).toHaveAttribute('loading', 'eager');
+      expect(fotos[3]).toHaveAttribute('loading', 'eager');
+      expect(fotos[4]).toHaveAttribute('loading', 'lazy');
+      expect(fotos[15]).toHaveAttribute('loading', 'lazy');
+      await screen.findByRole('region', { name: 'Barbeiros' });
+    });
+
+    it('as animações A e B têm os quadros do protótipo, 15 s, ease-in-out e infinitas', async () => {
+      renderRoute('/');
+      const quadros = (bloco: string) =>
+        Array.from(bloco.matchAll(/(\d+)%\s*\{([^}]*)\}/g), (m) => ({
+          pct: m[1],
+          corpo: (m[2] ?? '').replace(/\s+/g, ' ').trim(),
+        }));
+
+      const inicioA = css.indexOf('@keyframes home-photo-a');
+      const inicioB = css.indexOf('@keyframes home-photo-b');
+      const qa = quadros(css.slice(inicioA, inicioB));
+      expect(qa.map((q) => q.pct)).toEqual(['0', '50', '100']);
+      expect(qa[0]?.corpo).toBe('filter: grayscale(1); opacity: 0;');
+      expect(qa[1]?.corpo).toBe('filter: grayscale(0); opacity: 1;');
+      expect(qa[2]?.corpo).toBe(qa[0]?.corpo);
+
+      const fimB = css.indexOf('@media', inicioB);
+      const qb = quadros(css.slice(inicioB, fimB === -1 ? undefined : fimB));
+      expect(qb.map((q) => q.pct)).toEqual(['0', '50', '100']);
+      expect(qb[0]?.corpo).toBe('filter: grayscale(1); opacity: 1;');
+      expect(qb[1]?.corpo).toBe('filter: grayscale(0); opacity: 0;');
+      expect(qb[2]?.corpo).toBe(qb[0]?.corpo);
+
+      expect(css).toMatch(/\.home-hero__photo--a\s*\{\s*animation:\s*home-photo-a\s+15s\s+ease-in-out\s+infinite;?\s*\}/);
+      expect(css).toMatch(/\.home-hero__photo--b\s*\{\s*animation:\s*home-photo-b\s+15s\s+ease-in-out\s+infinite;?\s*\}/);
+      await screen.findByRole('region', { name: 'Barbeiros' });
+    });
+
+    it('com movimento reduzido as fotos ficam paradas', async () => {
+      renderRoute('/');
+      const inicio = css.indexOf('@media (prefers-reduced-motion: reduce)');
+      expect(inicio).toBeGreaterThan(-1);
+      const bloco = css.slice(inicio);
+      expect(bloco).toMatch(/\.home-hero__photo\s*\{[^}]*animation:\s*none;/);
+      await screen.findByRole('region', { name: 'Barbeiros' });
+    });
+
+    it('o CSS não tem mais o mosaico', async () => {
+      renderRoute('/');
+      expect(css).not.toMatch(/home-mosaic/);
+      await screen.findByRole('region', { name: 'Barbeiros' });
+    });
+
+    it('o mosaico de categorias saiu do topo', async () => {
+      renderRoute('/');
+      expect(screen.queryByRole('list', { name: 'Categorias de profissionais' })).toBeNull();
+      await screen.findByRole('region', { name: 'Barbeiros' });
+    });
   });
 });

@@ -18,7 +18,7 @@ Valem para todo agente. Quando esta nota conflitar com o código ou com uma inst
 - Manter a essência e a paleta original: fundo `#161515`, cartões `#111316` e `#212529`, texto `#949292`, branco nos títulos, destaque dourado `#FFD700` (hover `#EBE708`), rodapé `#585451`, fonte Inter, tema escuro. Usar só as variáveis de `src/styles/tokens.css`, nunca cor solta.
 - Textos em português do Brasil, tom acolhedor e direto como no site original.
 - Todo fluxo que hoje é simulado (conta, login, agendamento) deixa claro, em texto visível, que é uma demonstração e que os dados ficam só no navegador.
-- Fotos do protótipo original não existem no repositório: usar o componente `Avatar` (iniciais). Não apontar para imagem externa nem inventar URL de foto.
+- Fotos: usar só as do protótipo original, já otimizadas em `public/img/` e referenciadas em `src/data/professionals.ts` (`foto`, `portfolio`) e `src/data/media.ts` (`HERO_PHOTOS`, `TEAM_PHOTOS`). O `Avatar` (iniciais) fica como reserva quando não há foto. Não apontar para imagem externa nem inventar caminho de foto.
 - Pessoas reais (equipe da página "Quem somos") só com o texto que o dono já escreveu no site original. Agente não escreve dado novo de pessoa real.
 - Responsivo em 320, 768 e 1280 px sem rolagem horizontal. Acessível: rótulos em todos os campos, foco visível, navegação por teclado, contraste AA.
 

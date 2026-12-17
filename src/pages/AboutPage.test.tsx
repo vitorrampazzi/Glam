@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderRoute } from '../test/renderRoute';
 
 describe('AboutPage', () => {
@@ -23,8 +23,28 @@ describe('AboutPage', () => {
     expect(within(membros[2] as HTMLElement).getByText('Web Designer')).toBeInTheDocument();
   });
 
-  it('não usa imagem: a equipe aparece com iniciais', () => {
+  it('mostra a foto de cada integrante', () => {
     renderRoute('/quem-somos');
-    expect(within(screen.getByRole('main')).queryAllByRole('img')).toHaveLength(0);
+    expect(screen.getByRole('img', { name: 'Vitor Longaretti' })).toHaveAttribute(
+      'src',
+      '/img/equipe/vitor-longaretti.webp',
+    );
+    expect(screen.getByRole('img', { name: 'Vitor Rampazzi' })).toHaveAttribute(
+      'src',
+      '/img/equipe/vitor-rampazzi.webp',
+    );
+    expect(screen.getByRole('img', { name: 'Gabriel Gomes' })).toHaveAttribute(
+      'src',
+      '/img/equipe/gabriel-gomes.webp',
+    );
+  });
+
+  it('se uma foto falhar, aparece o avatar de iniciais', () => {
+    renderRoute('/quem-somos');
+    fireEvent.error(screen.getByRole('img', { name: 'Vitor Longaretti' }));
+    expect(screen.getByText('VL')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Vitor Longaretti' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Vitor Rampazzi' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Gabriel Gomes' })).toBeInTheDocument();
   });
 });
