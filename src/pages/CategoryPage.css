@@ -1,0 +1,78 @@
+/* Lista por categoria. Prefixo category-, para não colidir com outras páginas. */
+
+.category {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.category__header {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.category__header p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.category__results {
+  min-width: 0;
+}
+
+.category-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'busca'
+    'local'
+    'ordenar';
+  gap: var(--space-4);
+  margin-bottom: 0;
+}
+
+.category-filters .field {
+  margin-bottom: 0;
+}
+
+.category-filters__busca {
+  grid-area: busca;
+  min-width: 0;
+}
+
+.category-filters__local {
+  grid-area: local;
+  min-width: 0;
+}
+
+.category-filters__ordenar {
+  grid-area: ordenar;
+  min-width: 0;
+}
+
+.category-filters .fieldset {
+  margin: 0;
+}
+
+.category-filters .fieldset legend {
+  font-size: 1rem;
+  margin-bottom: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .category-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'busca ordenar'
+      'local local';
+  }
+}
+
+@media (min-width: 1024px) {
+  .category-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas: 'busca local ordenar';
+    align-items: start;
+  }
+}

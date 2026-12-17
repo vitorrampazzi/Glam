@@ -1,0 +1,135 @@
+/* Reserva (/reservar/:id) e confirmação (/agendamento/:id). Mobile primeiro. */
+
+.booking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.booking__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+
+.booking__form {
+  min-width: 0;
+}
+
+.booking__when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-6);
+  min-width: 0;
+}
+
+.booking__aside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  min-width: 0;
+}
+
+.booking__aside-name {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.booking__aside-category {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.address-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--space-4);
+  min-width: 0;
+}
+
+.address-fields > .field {
+  min-width: 0;
+}
+
+.address-fields__wide {
+  grid-column: 1 / -1;
+}
+
+.address-fields__cep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.address-fields__cep .input {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.booking-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.booking-summary dt {
+  color: var(--color-text);
+}
+
+.booking-summary dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.booking-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.booking-done__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .booking__when {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .address-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .booking-summary {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .booking__layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-6);
+  }
+
+  .booking__aside {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-4));
+  }
+}
