@@ -33,6 +33,17 @@ export function buildMonthGrid(year: number, month: number, today: Date = new Da
 /** Horários de atendimento de demonstração: 09:00 a 19:00, de hora em hora. */
 export const TIME_SLOTS: readonly string[] = Array.from({ length: 11 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`);
 
+/** Data (AAAA-MM-DD) anterior a hoje. */
+export function isPastDate(dateISO: string, now: Date = new Date()): boolean {
+  return dateISO < toISODate(now);
+}
+
+/** Data e horário (HH:MM) posteriores a agora. Igual a agora não é futuro. */
+export function isUpcoming(dateISO: string, time: string, now: Date = new Date()): boolean {
+  const current = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return `${dateISO} ${time}` > `${toISODate(now)} ${current}`;
+}
+
 /** Remove horários que já passaram quando a data é hoje. */
 export function availableSlots(dateISO: string, now: Date = new Date()): string[] {
   if (dateISO !== toISODate(now)) return [...TIME_SLOTS];

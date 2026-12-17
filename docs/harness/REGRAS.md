@@ -28,4 +28,4 @@ Sem travessão em texto corrido e sem linhas divisórias decorativas.
 
 ## Nome de ferramenta de IA
 
-Nenhum arquivo, pasta, comentário, commit ou PR do repositório leva o nome da ferramenta de IA. A única exceção é a configuração de modelo e esforço nos papéis (`docs/harness/papeis/`), que é dado de configuração da equipe.
+Nenhum arquivo, pasta, comentário, commit ou PR do repositório leva o nome da ferramenta de IA. A única exceção é a configuração de modelo e esforço da equipe, nos papéis (`docs/harness/papeis/`) e na tabela do `AGENTS.md`.

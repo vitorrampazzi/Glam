@@ -1,52 +1,56 @@
 # Glam
 
-A front-end prototype for discovering beauty professionals and exploring an appointment-booking flow, with services offered at home or at a professional's location.
+Glam connects people with hairdressers, barbers, manicurists and makeup artists, for appointments at home or at the professional's location.
 
-Developed as an academic project at Colégio Nossa Senhora de Lourdes between August and December 2024.
+It started as my final project (TCC) for the IT technical course at Colégio Nossa Senhora de Lourdes (August to December 2024), built with HTML, CSS, JavaScript and Bootstrap. In December 2026 I rebuilt the whole front end in TypeScript, keeping the original look: the dark theme, the gray and gold palette and the Inter typeface.
 
-## Project features
+## Features
 
-- A directory of hairdressers, barbers, manicurists, and makeup artists.
-- Professional cards and portfolio modals populated with demonstration data.
-- Sign-up, login, and user-area screens.
-- A calendar for selecting dates and a visual booking flow.
-- Address lookup by Brazilian postal code through the ViaCEP API.
+- Directory of 40 professionals across four categories, with search, a filter by service location and sorting by rating or price.
+- Professional profile with rating, average price, service locations, address and services.
+- Booking flow: choose the service, the day on a calendar (past days are disabled), an available time slot and the location. For home appointments, the address is filled in from the Brazilian postal code (ViaCEP), with manual entry when the lookup fails.
+- Sign-up with field-level validation (CPF check digits, phone, email and password confirmation, minimum age), login, and an account area with upcoming appointments, history and cancellation.
+- Responsive from 320 px, keyboard accessible, with visible focus and labelled fields.
 
-Sign-up, login, and booking are interface simulations. This repository does not include server-side authentication or a database.
+There is no backend yet. Accounts and appointments are a working demonstration stored only in the browser (`localStorage`): passwords are kept as a salted SHA-256 hash, and CPF and card data are never stored. Professionals, ratings and prices are fictional. The data layer lives in `src/services/` and exposes async functions, so a real API can replace it without touching the pages.
 
-## Technologies
+## Stack
 
-- HTML5 and CSS3
-- JavaScript
-- Bootstrap 5.3.3 and Bootstrap Icons
-- ViaCEP
-
-Bootstrap, icons, and fonts are loaded through CDNs.
+- Vite, React 19, TypeScript (strict) and React Router
+- Vitest and Testing Library
+- ESLint
+- Deployed on Vercel
 
 ## Run locally
 
 ```bash
 git clone https://github.com/vitorrampazzi/Glam.git
 cd Glam
+npm install
+npm run dev
 ```
 
-Open `index.html` in a browser, or serve the folder with the Live Server extension in VS Code.
+Quality checks:
 
-There are no dependencies to install and no build step. An internet connection is needed for the CDN assets and postal-code lookup.
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-**Image assets:** some pages reference images that are not included in this repository, so photos and portfolios may appear incomplete.
-
-## Repository structure
+## Project structure
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | Home page and professional directory |
-| `paginas de profissionais/` | Pages for each professional category |
-| `CriarConta.html` and `user.html` | Sign-up and user-area screens |
-| `reservar.html` and `concluido.html` | Visual booking flow |
-| `js/` | Demonstration data and browser interactions |
-| `css/` | Interface styles |
+| `src/pages/` | One component per route, each with its own stylesheet |
+| `src/components/` | Layout, header, footer, calendar, address fields, cards and icons |
+| `src/services/` | Catalog, demo authentication, bookings and ViaCEP lookup |
+| `src/lib/` | Formatting, validation, input masks, calendar and storage helpers |
+| `src/data/` | Categories and the demonstration professionals |
+| `src/styles/` | Design tokens (the original palette), base styles and shared components |
+| `docs/harness/` | Project context, rules, workflow, roles, briefs and delivery reports |
 
-## What I practiced
+## Credits
 
-Building pages with Bootstrap, manipulating the DOM, handling form events, composing modals, and consuming a public API.
+Original project team: Vitor Longaretti (UX Writing), Vitor Rampazzi (Coding) and Gabriel Gomes (Web Design).

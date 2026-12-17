@@ -75,9 +75,11 @@ describe('takenSlots', () => {
 });
 
 describe('cancelBooking', () => {
+  const agora = new Date(2026, 11, 17, 10, 0);
+
   it('libera o horário cancelado e mantém o cancelamento no histórico', async () => {
     const reserva = await createBooking('u1', novo());
-    await cancelBooking('u1', reserva.id);
+    await cancelBooking('u1', reserva.id, agora);
     expect(await takenSlots('barbeiro-diego-santos', '2026-12-18')).toEqual([]);
     await expect(createBooking('u2', novo())).resolves.toMatchObject({ status: 'confirmado' });
     expect((await listBookings('u1'))[0]).toMatchObject({ id: reserva.id, status: 'cancelado' });
@@ -85,13 +87,28 @@ describe('cancelBooking', () => {
 
   it('não cancela reserva de outro usuário', async () => {
     const reserva = await createBooking('u1', novo());
-    await expect(cancelBooking('outro-usuario', reserva.id)).rejects.toThrow(
+    await expect(cancelBooking('outro-usuario', reserva.id, agora)).rejects.toThrow(
       new BookingError('Agendamento não encontrado.'),
     );
   });
 
   it('rejeita id de reserva inexistente', async () => {
-    await expect(cancelBooking('u1', 'id-falso')).rejects.toBeInstanceOf(BookingError);
+    await expect(cancelBooking('u1', 'id-falso', agora)).rejects.toBeInstanceOf(BookingError);
+  });
+
+  it('rejeita cancelar de novo um agendamento já cancelado', async () => {
+    const reserva = await createBooking('u1', novo());
+    await cancelBooking('u1', reserva.id, agora);
+    await expect(cancelBooking('u1', reserva.id, agora)).rejects.toThrow(
+      new BookingError('Este agendamento já foi cancelado.'),
+    );
+  });
+
+  it('rejeita cancelar agendamento que já passou', async () => {
+    const reserva = await createBooking('u1', novo({ data: '2026-12-16', horario: '10:00' }));
+    await expect(cancelBooking('u1', reserva.id, agora)).rejects.toThrow(
+      new BookingError('Não é possível cancelar um agendamento que já passou.'),
+    );
   });
 });
 

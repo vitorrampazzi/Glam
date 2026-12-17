@@ -1,6 +1,45 @@
-import { MONTHS, TIME_SLOTS, WEEKDAYS_SHORT, availableSlots, buildMonthGrid } from './calendar';
+import {
+  MONTHS,
+  TIME_SLOTS,
+  WEEKDAYS_SHORT,
+  availableSlots,
+  buildMonthGrid,
+  isPastDate,
+  isUpcoming,
+} from './calendar';
 
 const hoje = new Date(2026, 11, 17);
+const agora = new Date(2026, 11, 17, 10, 0);
+
+describe('isPastDate', () => {
+  it('considera passada a data anterior a hoje', () => {
+    expect(isPastDate('2026-12-16', agora)).toBe(true);
+  });
+
+  it('não considera passada a data de hoje nem a de amanhã', () => {
+    expect(isPastDate('2026-12-17', agora)).toBe(false);
+    expect(isPastDate('2026-12-18', agora)).toBe(false);
+  });
+});
+
+describe('isUpcoming', () => {
+  it('é falso para horário de hoje já passado ou igual a agora', () => {
+    expect(isUpcoming('2026-12-17', '09:00', agora)).toBe(false);
+    expect(isUpcoming('2026-12-17', '10:00', agora)).toBe(false);
+  });
+
+  it('é verdadeiro para horário de hoje ainda não chegado', () => {
+    expect(isUpcoming('2026-12-17', '11:00', agora)).toBe(true);
+  });
+
+  it('é verdadeiro para qualquer horário de amanhã', () => {
+    expect(isUpcoming('2026-12-18', '09:00', agora)).toBe(true);
+  });
+
+  it('é falso para qualquer horário de ontem', () => {
+    expect(isUpcoming('2026-12-16', '23:00', agora)).toBe(false);
+  });
+});
 
 describe('buildMonthGrid', () => {
   const grade = buildMonthGrid(2026, 11, hoje);

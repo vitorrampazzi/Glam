@@ -95,7 +95,6 @@ describe('filterProfessionals', () => {
     const entrada: Professional[] = [...PROFESSIONALS];
     filterProfessionals(entrada, { ordenar: 'menor-preco' });
     expect(entrada).toEqual([...PROFESSIONALS]);
-    expect(PROFESSIONALS).toEqual([...PROFESSIONALS]);
   });
 });
 

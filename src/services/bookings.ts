@@ -1,3 +1,4 @@
+import { isUpcoming } from '../lib/calendar';
 import { newId, readJSON, writeJSON } from '../lib/storage';
 import type { Booking, NewBookingInput } from '../types';
 
@@ -42,9 +43,13 @@ export async function takenSlots(professionalId: string, data: string): Promise<
     .map((b) => b.horario);
 }
 
-export async function cancelBooking(userId: string, id: string): Promise<void> {
+export async function cancelBooking(userId: string, id: string, now: Date = new Date()): Promise<void> {
   const all = readAll();
   const target = all.find((b) => b.id === id && b.userId === userId);
   if (!target) throw new BookingError('Agendamento não encontrado.');
+  if (target.status === 'cancelado') throw new BookingError('Este agendamento já foi cancelado.');
+  if (!isUpcoming(target.data, target.horario, now)) {
+    throw new BookingError('Não é possível cancelar um agendamento que já passou.');
+  }
   writeJSON(KEY, all.map((b) => (b.id === id ? { ...b, status: 'cancelado' as const } : b)));
 }
