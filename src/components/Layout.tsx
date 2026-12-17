@@ -5,7 +5,7 @@ import { Header } from './Header';
 
 /** Rola para o topo ao trocar de página, ou até a âncora quando houver #. */
 function ScrollManager() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   useEffect(() => {
     if (hash) {
       const el = document.getElementById(decodeURIComponent(hash.slice(1)));
@@ -15,7 +15,7 @@ function ScrollManager() {
       }
     }
     window.scrollTo(0, 0);
-  }, [pathname, hash]);
+  }, [pathname, hash, key]);
   return null;
 }
 

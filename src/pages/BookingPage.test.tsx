@@ -35,7 +35,7 @@ const RESPOSTA_CEP_OK = async () =>
 /** Escolhe serviço, dia 18 e horário 10:00 (Ana). */
 async function escolherServicoDiaHorario(user: ReturnType<typeof userEvent.setup>, servico: string) {
   await user.click(screen.getByRole('radio', { name: servico }));
-  await user.click(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro' }));
+  await user.click(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro de 2026' }));
   await user.click(screen.getByRole('radio', { name: '10:00' }));
 }
 
@@ -77,9 +77,9 @@ describe('BookingPage', () => {
     renderRoute('/reservar/cabeleireiro-ana-silva');
     await screen.findByRole('heading', { level: 1, name: 'Reservar com Ana Silva' });
 
-    expect(screen.getByRole('button', { name: 'quarta-feira, 16 de dezembro' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'quinta-feira, 17 de dezembro' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'quarta-feira, 16 de dezembro de 2026' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'quinta-feira, 17 de dezembro de 2026' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro de 2026' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Próximo mês' }));
@@ -95,12 +95,12 @@ describe('BookingPage', () => {
 
     expect(screen.getByText('Escolha um dia para ver os horários.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'quinta-feira, 17 de dezembro' }));
+    await user.click(screen.getByRole('button', { name: 'quinta-feira, 17 de dezembro de 2026' }));
     expect(screen.getByRole('radio', { name: '09:00' })).toBeDisabled();
     expect(screen.getByRole('radio', { name: '10:00' })).toBeDisabled();
     expect(screen.getByRole('radio', { name: '11:00' })).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro' }));
+    await user.click(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro de 2026' }));
     const horarios = screen.getAllByRole('radio', { name: /^\d{2}:00$/ });
     expect(horarios).toHaveLength(11);
     for (const horario of horarios) {
@@ -123,7 +123,7 @@ describe('BookingPage', () => {
     renderRoute('/reservar/cabeleireiro-ana-silva');
     await screen.findByRole('heading', { level: 1, name: 'Reservar com Ana Silva' });
 
-    await user.click(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro' }));
+    await user.click(screen.getByRole('button', { name: 'sexta-feira, 18 de dezembro de 2026' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: '10:00' })).toBeDisabled());
     expect(screen.getByRole('radio', { name: '11:00' })).toBeEnabled();
   });

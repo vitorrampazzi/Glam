@@ -3,6 +3,7 @@ import type { InputHTMLAttributes } from 'react';
 import { maskCEP } from '../lib/masks';
 import { CepError, lookupCep } from '../services/cep';
 import type { Address } from '../types';
+import './AddressFields.css';
 
 export type AddressErrors = Partial<Record<keyof Address, string>>;
 

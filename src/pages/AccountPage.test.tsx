@@ -79,7 +79,7 @@ describe('AccountPage', () => {
     const itensHistorico = within(historico.nextElementSibling as HTMLElement).getAllByRole('article');
     expect(itensHistorico).toHaveLength(2);
     expect(itensHistorico[0]).toHaveTextContent('Cancelado');
-    expect(itensHistorico[1]).toHaveTextContent('Concluído');
+    expect(itensHistorico[1]).toHaveTextContent('Data passada');
     expect(itensHistorico[1]).toHaveTextContent('quinta-feira, 10 de dezembro de 2026 às 10:00');
   });
 

@@ -22,6 +22,8 @@
   margin-top: var(--space-5);
 }
 
+.home-hero__note { font-size: 0.85rem; margin-top: var(--space-4); }
+
 .home-mosaic {
   list-style: none;
   padding: 0;

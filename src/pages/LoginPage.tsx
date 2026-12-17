@@ -9,8 +9,17 @@ import './AuthPages.css';
 
 /** Aceita só caminhos internos do próprio site; qualquer outra coisa vai para a minha conta. */
 function destinoSeguro(voltar: string | null): string {
-  if (voltar && voltar.startsWith('/') && !voltar.startsWith('//') && !voltar.includes('\\')) return voltar;
-  return '/minha-conta';
+  const padrao = '/minha-conta';
+  if (voltar === null) return padrao;
+  // eslint-disable-next-line no-control-regex -- bloqueia caracteres de controle (tabulação, quebra de linha etc.)
+  if (/[\u0000-\u001F\u007F]/.test(voltar) || !voltar.startsWith('/')) return padrao;
+  try {
+    const url = new URL(voltar, window.location.origin);
+    if (url.origin === window.location.origin) return url.pathname + url.search + url.hash;
+  } catch {
+    // Endereço malformado: cai no padrão abaixo.
+  }
+  return padrao;
 }
 
 export default function LoginPage() {
@@ -41,7 +50,7 @@ export default function LoginPage() {
     setFormError(null);
     try {
       await signIn(email.trim(), senha);
-      navigate(destinoSeguro(voltar), { replace: true });
+      await navigate(destinoSeguro(voltar), { replace: true });
     } catch (err) {
       if (err instanceof AuthError) {
         setFormError(err.message);

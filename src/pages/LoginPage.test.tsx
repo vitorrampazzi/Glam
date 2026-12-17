@@ -111,4 +111,26 @@ describe('LoginPage', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/minha-conta'));
   });
+
+  it('voltar com tabulação escondida (%09) vai para minha conta', async () => {
+    const user = userEvent.setup();
+    await criarContaSemLogin();
+    const { router } = renderRoute('/entrar?voltar=%2F%09%2Fevil.example');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
+    await user.type(screen.getByLabelText('Senha'), 'abc12345');
+    await user.click(screen.getByRole('button', { name: 'Fazer login' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/minha-conta'));
+  });
+
+  it('voltar interno de categoria volta para a categoria', async () => {
+    const user = userEvent.setup();
+    await criarContaSemLogin();
+    const { router } = renderRoute('/entrar?voltar=%2Fprofissionais%2Fbarbeiro');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
+    await user.type(screen.getByLabelText('Senha'), 'abc12345');
+    await user.click(screen.getByRole('button', { name: 'Fazer login' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profissionais/barbeiro'));
+  });
 });

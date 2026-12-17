@@ -78,7 +78,7 @@ export default function ProfessionalPage() {
         Voltar para {category?.plural}
       </Link>
 
-      <aside className="card pro-profile__summary">
+      <div className="card pro-profile__summary">
         <Avatar name={professional.nome} size={128} />
         <h1 className="pro-profile__name">{professional.nome}</h1>
         <p>{category?.label}</p>
@@ -87,7 +87,7 @@ export default function ProfessionalPage() {
         <Link to={`/reservar/${professional.id}`} className="btn btn--primary btn--block">
           Reservar
         </Link>
-      </aside>
+      </div>
 
       <div className="pro-profile__content">
         <DemoNotice>Perfil de demonstração: este profissional, a nota e o preço são fictícios.</DemoNotice>

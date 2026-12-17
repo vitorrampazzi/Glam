@@ -3,9 +3,10 @@ import { Icon } from './Icon';
 
 export function Rating({ value }: { value: number }) {
   return (
-    <span className="tag" aria-label={`Avaliação ${formatRating(value)} de 5`}>
+    <span className="tag">
       <Icon name="star" size={14} />
-      {formatRating(value)}
+      <span aria-hidden="true">{formatRating(value)}</span>
+      <span className="visually-hidden">Avaliação {formatRating(value)} de 5</span>
     </span>
   );
 }

@@ -77,7 +77,7 @@ export function Calendar({ value, onChange, today }: CalendarProps) {
               disabled={cell.isPast}
               aria-pressed={value === cell.iso}
               aria-current={cell.isToday ? 'date' : undefined}
-              aria-label={formatDateLong(cell.iso)}
+              aria-label={`${formatDateLong(cell.iso)} de ${cell.iso.slice(0, 4)}`}
               onClick={() => onChange(cell.iso)}
             >
               {cell.day}

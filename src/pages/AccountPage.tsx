@@ -6,19 +6,13 @@ import { Icon } from '../components/Icon';
 import { usePageTitle } from '../components/PageTitle';
 import { useAuth } from '../context/AuthContext';
 import { LOCATION_LABEL } from '../data/categories';
-import { formatDateBR, formatDateLong, toISODate } from '../lib/format';
+import { isUpcoming } from '../lib/calendar';
+import { formatDateBR, formatDateLong } from '../lib/format';
 import { maskCellphone } from '../lib/masks';
-import { cancelBooking, listBookings } from '../services/bookings';
+import { BookingError, cancelBooking, listBookings } from '../services/bookings';
 import { getProfessional } from '../services/catalog';
 import type { Booking } from '../types';
 import './AccountPage.css';
-
-/** Agendamento confirmado com data e horário ainda não passados. */
-function isUpcoming(b: Booking, now: Date): boolean {
-  if (b.status !== 'confirmado') return false;
-  const hora = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  return `${b.data} ${b.horario}` >= `${toISODate(now)} ${hora}`;
-}
 
 interface AgendamentoCardProps {
   booking: Booking;
@@ -46,7 +40,7 @@ function AgendamentoCard({
           <Link to={`/profissional/${b.professionalId}`}>{nome}</Link>
         </h3>
         {historico && (
-          <span className="tag">{b.status === 'cancelado' ? 'Cancelado' : 'Concluído'}</span>
+          <span className="tag">{b.status === 'cancelado' ? 'Cancelado' : 'Data passada'}</span>
         )}
       </div>
       <p>{b.servico}</p>
@@ -124,8 +118,9 @@ export default function AccountPage() {
 
   if (!user) return null;
 
-  const proximos = bookings?.filter((b) => isUpcoming(b, agora)) ?? [];
-  const historico = bookings?.filter((b) => !isUpcoming(b, agora)).reverse() ?? [];
+  const ehProximo = (b: Booking): boolean => b.status === 'confirmado' && isUpcoming(b.data, b.horario, agora);
+  const proximos = bookings?.filter(ehProximo) ?? [];
+  const historico = bookings?.filter((b) => !ehProximo(b)).reverse() ?? [];
   const carregando = bookings === null && !failed;
 
   // A ordem importa: navegar antes de sair evita o redirecionamento para /entrar.
@@ -141,8 +136,10 @@ export default function AccountPage() {
       await cancelBooking(userId, id);
       setConfirmingId(null);
       setReload((n) => n + 1);
-    } catch {
-      setCancelError('Não foi possível cancelar. Tente novamente.');
+    } catch (err) {
+      setCancelError(
+        err instanceof BookingError ? err.message : 'Não foi possível cancelar. Tente novamente.',
+      );
     }
   }
 

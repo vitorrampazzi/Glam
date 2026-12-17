@@ -10,8 +10,8 @@ import { usePageTitle } from '../components/PageTitle';
 import { Rating } from '../components/Rating';
 import { useAuth } from '../context/AuthContext';
 import { getCategory, LOCATION_LABEL } from '../data/categories';
-import { availableSlots, TIME_SLOTS } from '../lib/calendar';
-import { formatCurrency, formatDateLong, toISODate } from '../lib/format';
+import { availableSlots, isPastDate, TIME_SLOTS } from '../lib/calendar';
+import { formatCurrency, formatDateLong } from '../lib/format';
 import { isValidCEP } from '../lib/validation';
 import { BookingError, createBooking, takenSlots } from '../services/bookings';
 import { getProfessional } from '../services/catalog';
@@ -63,7 +63,7 @@ export default function BookingPage() {
     );
   }
   if (professional === null) return <NotFoundPage />;
-  return <BookingForm professional={professional} user={user} />;
+  return <BookingForm key={professional.id} professional={professional} user={user} />;
 }
 
 function BookingForm({ professional, user }: { professional: Professional; user: User }) {
@@ -126,7 +126,7 @@ function BookingForm({ professional, user }: { professional: Professional; user:
     const novos: ErrorMap = {};
     if (!servico) novos.servico = 'Escolha o serviço.';
     if (!data) novos.data = 'Escolha o dia.';
-    else if (data < toISODate(new Date())) novos.data = 'Escolha um dia que ainda não passou.';
+    else if (isPastDate(data)) novos.data = 'Escolha um dia que ainda não passou.';
     if (!horario) novos.horario = 'Escolha o horário.';
     else if (!availableSlots(data).includes(horario)) novos.horario = 'Esse horário já passou. Escolha outro.';
     if (!local) novos.local = 'Escolha onde quer ser atendido.';
@@ -236,7 +236,10 @@ function BookingForm({ professional, user }: { professional: Professional; user:
           </fieldset>
 
           <div className="booking__when">
-            <fieldset className="fieldset">
+            <fieldset
+              className="fieldset"
+              aria-describedby={erroData ? 'reserva-data-erro' : undefined}
+            >
               <legend>Selecione o dia que você quiser!</legend>
               <Calendar value={data} onChange={escolherDia} />
               {data !== '' && <p className="field__hint">Dia escolhido: {formatDateLong(data)}.</p>}
@@ -371,13 +374,13 @@ function BookingForm({ professional, user }: { professional: Professional; user:
           </button>
         </form>
 
-        <aside className="card booking__aside">
+        <section className="card booking__aside" aria-label="Resumo do profissional">
           <Avatar name={professional.nome} size={88} />
           <h2 className="booking__aside-name">{professional.nome}</h2>
           <p className="booking__aside-category">{getCategory(professional.categoria)?.label ?? ''}</p>
           <Rating value={professional.avaliacao} />
           <p>Preço médio: {formatCurrency(professional.precoMedio)}</p>
-        </aside>
+        </section>
       </div>
     </section>
   );

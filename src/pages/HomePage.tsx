@@ -169,6 +169,7 @@ export default function HomePage() {
             <Link to="/#profissionais" className="btn btn--primary">Encontrar um profissional</Link>
             <Link to="/#como-funciona" className="btn btn--outline">Como funciona</Link>
           </div>
+          <p className="home-hero__note">Projeto de portfólio com profissionais e preços de demonstração.</p>
         </div>
 
         <ul className="home-mosaic" aria-label="Categorias de profissionais">

@@ -50,33 +50,6 @@
   letter-spacing: 0.08em;
 }
 
-.address-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: var(--space-4);
-  min-width: 0;
-}
-
-.address-fields > .field {
-  min-width: 0;
-}
-
-.address-fields__wide {
-  grid-column: 1 / -1;
-}
-
-.address-fields__cep {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: stretch;
-}
-
-.address-fields__cep .input {
-  flex: 1 1 8rem;
-  min-width: 0;
-}
-
 .booking-summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -111,10 +84,6 @@
   .booking__when {
     grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
     align-items: start;
-  }
-
-  .address-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .booking-summary {

@@ -11,7 +11,7 @@ describe('ProfessionalPage', () => {
     renderRoute('/profissional/cabeleireiro-ana-silva');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ana Silva' })).toBeInTheDocument();
     expect(screen.getByText('Cabeleireiro')).toBeInTheDocument();
-    expect(screen.getByLabelText('Avaliação 4,9 de 5')).toBeInTheDocument();
+    expect(screen.getByText('Avaliação 4,9 de 5')).toBeInTheDocument();
     expect(screen.getByText(/Preço médio: R\$\s*150/)).toBeInTheDocument();
     expect(screen.getByText('Na sua casa')).toBeInTheDocument();
     expect(screen.getByText('No estabelecimento')).toBeInTheDocument();
