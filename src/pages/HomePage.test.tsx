@@ -26,7 +26,7 @@ describe('HomePage', () => {
     expect(
       principal.getByRole('heading', {
         level: 1,
-        name: 'Profissionais de beleza na sua casa ou no estabelecimento.',
+        name: 'Reserve um horário e o profissional de beleza vai até você.',
       }),
     ).toBeInTheDocument();
     expect(principal.getByRole('link', { name: 'Encontrar um profissional' })).toBeInTheDocument();
@@ -57,6 +57,31 @@ describe('HomePage', () => {
     expect(titulos.map((t) => t.textContent)).toEqual(
       expect.arrayContaining(['Atendimento personalizado', 'Atendimento emergência']),
     );
+    await screen.findByRole('region', { name: 'Barbeiros' });
+  });
+
+  it('destaca que o profissional vai até o cliente (título, abertura, passo 2 e vantagem)', async () => {
+    renderRoute('/');
+    const principal = within(screen.getByRole('main'));
+    expect(
+      principal.getByRole('heading', { level: 1, name: 'Reserve um horário e o profissional de beleza vai até você.' }),
+    ).toBeInTheDocument();
+    expect(
+      principal.getByText(
+        /prontos para ir até a sua casa no horário que você reservar\. Se preferir, alguns também atendem no próprio estabelecimento\./,
+      ),
+    ).toBeInTheDocument();
+    expect(principal.queryByText(/no conforto de seus próprios/)).toBeNull();
+    expect(
+      within(secao('como-funciona')).getByText(
+        'Escolha onde quer ser atendido: na sua casa, com o profissional indo até você, ou no estabelecimento dele.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(secao('vantagens')).getByText(
+        'O profissional vai até você, no dia e horário que preferir. Se quiser, também pode ir ao estabelecimento dele.',
+      ),
+    ).toBeInTheDocument();
     await screen.findByRole('region', { name: 'Barbeiros' });
   });
 

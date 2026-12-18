@@ -19,7 +19,7 @@ async function criarContaLogada() {
 }
 
 const ROTAS_PUBLICAS: [string, string][] = [
-  ['/', 'Profissionais de beleza na sua casa ou no estabelecimento.'],
+  ['/', 'Reserve um horário e o profissional de beleza vai até você.'],
   ['/profissionais/barbeiro', 'Barbeiros'],
   ['/profissionais/cabeleireiro', 'Cabeleireiros'],
   ['/profissionais/manicure', 'Manicures'],

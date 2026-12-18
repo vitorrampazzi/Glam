@@ -128,12 +128,13 @@ describe('BookingPage', () => {
     expect(screen.getByRole('radio', { name: '11:00' })).toBeEnabled();
   });
 
-  it('locais: Ana escolhe entre casa e estabelecimento; Lucas só casa; Camila só estabelecimento', async () => {
+  it('locais: Ana já vem com casa marcada; Lucas só casa; Camila só estabelecimento', async () => {
     await criarContaLogada();
     const { unmount } = renderRoute('/reservar/cabeleireiro-ana-silva');
     await screen.findByRole('heading', { level: 1, name: 'Reservar com Ana Silva' });
-    expect(screen.getByRole('radio', { name: 'Na sua casa' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Na sua casa' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'No estabelecimento' })).not.toBeChecked();
+    expect(screen.getByRole('group', { name: 'Endereço do atendimento' })).toBeInTheDocument();
     unmount();
 
     renderRoute('/reservar/cabeleireiro-lucas-oliveira');
@@ -162,6 +163,36 @@ describe('BookingPage', () => {
     expect(
       screen.getByText('Endereço do estabelecimento: Avenida Paulista, 200, São Paulo'),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Endereço do atendimento' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['cabeleireiro-ana-silva', 'Ana Silva'],
+    ['barbeiro-joao-fernandes', 'João Fernandes'],
+  ])('%s: mostra "Na sua casa" marcada e na primeira posição para %s', async (id, nome) => {
+    await criarContaLogada();
+    renderRoute(`/reservar/${id}`);
+    await screen.findByRole('heading', { level: 1, name: `Reservar com ${nome}` });
+
+    const grupo = screen.getByRole('group', { name: 'Onde deseja receber atendimento?' });
+    const opcoes = within(grupo).getAllByRole('radio');
+    expect(opcoes.map((o) => (o as HTMLInputElement).value)).toEqual(['domicilio', 'estabelecimento']);
+    expect(within(grupo).getByRole('radio', { name: 'Na sua casa' })).toBeChecked();
+    expect(within(grupo).getByRole('radio', { name: 'No estabelecimento' })).not.toBeChecked();
+    expect(screen.getByRole('group', { name: 'Endereço do atendimento' })).toBeInTheDocument();
+    expect(screen.getByLabelText('CEP')).toBeInTheDocument();
+  });
+
+  it('Camila (só estabelecimento): estabelecimento marcado, sem casa e sem formulário de endereço', async () => {
+    await criarContaLogada();
+    renderRoute('/reservar/cabeleireiro-camila-pereira');
+    await screen.findByRole('heading', { level: 1, name: 'Reservar com Camila Pereira' });
+
+    const grupo = screen.getByRole('group', { name: 'Onde deseja receber atendimento?' });
+    expect(within(grupo).getAllByRole('radio')).toHaveLength(1);
+    expect(within(grupo).getByRole('radio', { name: 'No estabelecimento' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Na sua casa' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Endereço do atendimento' })).not.toBeInTheDocument();
   });
 
   it('enviar vazio mostra os erros e não cria agendamento', async () => {
@@ -174,7 +205,8 @@ describe('BookingPage', () => {
     expect(screen.getByText('Confira os campos destacados abaixo.')).toBeInTheDocument();
     expect(screen.getByText('Escolha o serviço.')).toBeInTheDocument();
     expect(screen.getByText('Escolha o dia.')).toBeInTheDocument();
-    expect(screen.getByText('Escolha onde quer ser atendido.')).toBeInTheDocument();
+    expect(screen.queryByText('Escolha onde quer ser atendido.')).not.toBeInTheDocument();
+    expect(screen.getByText('Informe um CEP válido.')).toBeInTheDocument();
     expect(localStorage.getItem('glam:bookings')).toBeNull();
   });
 
@@ -283,6 +315,27 @@ describe('BookingPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Agendamento confirmado' })).toBeInTheDocument();
     // O CEP fica com a máscara do formulário (01001-000); o texto do brief disse 01001000.
     expect(screen.getByText('Praça da Sé, 10, Sé, São Paulo, SP, CEP 01001-000')).toBeInTheDocument();
+  });
+
+  it('fluxo feliz em casa com Ana: "Na sua casa" já marcada, ViaCEP, confirmação com o endereço', async () => {
+    const user = userEvent.setup();
+    simularViaCep(RESPOSTA_CEP_OK);
+    await criarContaLogada();
+    const { router } = renderRoute('/reservar/cabeleireiro-ana-silva');
+    await screen.findByRole('heading', { level: 1, name: 'Reservar com Ana Silva' });
+
+    await escolherServicoDiaHorario(user, 'Corte feminino');
+    expect(screen.getByRole('radio', { name: 'Na sua casa' })).toBeChecked();
+    await user.type(screen.getByLabelText('CEP'), '01001000');
+    await user.click(screen.getByRole('button', { name: 'Buscar CEP' }));
+    await screen.findByText('Endereço preenchido. Confira o número e o complemento.');
+    await user.type(screen.getByLabelText('Número'), '10');
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/agendamento\//));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agendamento confirmado' })).toBeInTheDocument();
+    expect(screen.getByText('Praça da Sé, 10, Sé, São Paulo, SP, CEP 01001-000')).toBeInTheDocument();
+    expect(localStorage.getItem('glam:bookings')).toContain('"status":"confirmado"');
   });
 
   it('conflito de horário mostra a mensagem e continua na reserva', async () => {

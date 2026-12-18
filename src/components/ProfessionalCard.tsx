@@ -16,6 +16,7 @@ export function ProfessionalCard({ professional: p }: { professional: Profession
       <div className="pro-card__meta">
         <Rating value={p.avaliacao} />
         <span className="tag">Preço médio {formatCurrency(p.precoMedio)}</span>
+        {p.locais.includes('domicilio') && <span className="tag tag--accent">Vai até você</span>}
       </div>
       <div className="pro-card__actions">
         <Link to={`/profissional/${p.id}`} className="btn btn--outline btn--sm">

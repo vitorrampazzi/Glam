@@ -77,7 +77,7 @@ function BookingForm({ professional, user }: { professional: Professional; user:
   const [data, setData] = useState('');
   const [horario, setHorario] = useState('');
   const [local, setLocal] = useState<'' | ServiceLocation>(() =>
-    professional.locais.length === 1 ? (professional.locais[0] ?? '') : '',
+    professional.locais.includes('domicilio') ? 'domicilio' : (professional.locais[0] ?? ''),
   );
   const [paraQuem, setParaQuem] = useState<'eu' | 'outra'>('eu');
   const [nomeOutra, setNomeOutra] = useState('');
@@ -191,6 +191,11 @@ function BookingForm({ professional, user }: { professional: Professional; user:
   const erroData = errors.data;
   const erroHorario = errors.horario;
 
+  // "Na sua casa" sempre aparece primeiro, mesmo que os dados venham em outra ordem.
+  const locaisOrdenados = [...professional.locais].sort((a, b) =>
+    a === b ? 0 : a === 'domicilio' ? -1 : 1,
+  );
+
   return (
     <section className="container section booking">
       <Link to={`/profissional/${professional.id}`} className="btn btn--ghost btn--sm">
@@ -289,7 +294,7 @@ function BookingForm({ professional, user }: { professional: Professional; user:
           <fieldset className="fieldset">
             <legend>Onde deseja receber atendimento?</legend>
             <div className="choice-group">
-              {professional.locais.map((l) => (
+              {locaisOrdenados.map((l) => (
                 <label key={l} className="choice">
                   <input
                     type="radio"

@@ -10,7 +10,7 @@ export function Footer() {
         <div>
           <p className="footer__brand">Glam</p>
           <p className="footer__text">
-            Profissionais de beleza na sua casa ou no estabelecimento, com agendamento simples.
+            Reserve um horário e o profissional de beleza vai até você, com agendamento simples.
           </p>
           <a
             href="https://www.instagram.com/vitorrampazzi/"

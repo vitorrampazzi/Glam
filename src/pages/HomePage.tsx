@@ -32,7 +32,7 @@ const PASSOS: Passo[] = [
   },
   {
     icone: 'map',
-    texto: 'Escolha onde você quer ser atendido na sua casa ou no estabelecimento do profissional.',
+    texto: 'Escolha onde quer ser atendido: na sua casa, com o profissional indo até você, ou no estabelecimento dele.',
     emBreve: false,
   },
   {
@@ -58,7 +58,7 @@ const VANTAGENS: Vantagem[] = [
   {
     icone: 'person',
     titulo: 'Atendimento personalizado',
-    texto: 'Atendimento onde e quando você preferir, seja em casa ou no estabelecimento do profissional.',
+    texto: 'O profissional vai até você, no dia e horário que preferir. Se quiser, também pode ir ao estabelecimento dele.',
     emBreve: false,
   },
   {
@@ -147,12 +147,12 @@ export default function HomePage() {
     <>
       <section className="container section home-hero">
         <div className="home-hero__text">
-          <h1 className="home-hero__title">Profissionais de beleza na sua casa ou no estabelecimento.</h1>
+          <h1 className="home-hero__title">Reserve um horário e o profissional de beleza vai até você.</h1>
           <p>
             Transforme sua rotina de cuidados pessoais com o site que conecta você aos melhores
             profissionais de beleza da sua região. No Glam, você encontra cabeleireiros, barbeiros,
-            manicures e maquiadores prontos para atender em sua casa ou no conforto de seus próprios
-            estabelecimentos.
+            manicures e maquiadores prontos para ir até a sua casa no horário que você reservar.
+            Se preferir, alguns também atendem no próprio estabelecimento.
           </p>
           <p>
             Seja para um corte de cabelo, uma coloração, cuidados com as unhas ou uma maquiagem
