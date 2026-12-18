@@ -1,0 +1,133 @@
+/* Mobile primeiro: a base vale para 320 px. */
+
+.home-hero {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.home-hero__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-hero__title {
+  margin-bottom: var(--space-4);
+}
+
+.home-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.home-hero__note { font-size: 0.85rem; margin-top: var(--space-4); }
+
+.home-hero__photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-height: 60vh;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.home-hero__photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.home-hero__photo--a { animation: home-photo-a 15s ease-in-out infinite; }
+.home-hero__photo--b { animation: home-photo-b 15s ease-in-out infinite; }
+
+/* 768 px: grade de 4 colunas, como no original. */
+@media (min-width: 768px) {
+  .home-hero__photos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-height: 85vh;
+  }
+}
+
+@keyframes home-photo-a {
+  0% { filter: grayscale(1); opacity: 0; }
+  50% { filter: grayscale(0); opacity: 1; }
+  100% { filter: grayscale(1); opacity: 0; }
+}
+
+@keyframes home-photo-b {
+  0% { filter: grayscale(1); opacity: 1; }
+  50% { filter: grayscale(0); opacity: 0; }
+  100% { filter: grayscale(1); opacity: 1; }
+}
+
+.home-steps,
+.home-benefits {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.home-step,
+.home-benefit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-step {
+  align-items: center;
+  text-align: center;
+}
+
+.home-benefit {
+  align-items: flex-start;
+}
+
+.home-step svg,
+.home-benefit svg {
+  color: var(--color-accent);
+  max-width: 100%;
+}
+
+.home-featured + .home-featured {
+  margin-top: var(--space-6);
+}
+
+.home-featured__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.home-featured__head h3 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 1024 px: hero em 2 colunas, fotos à direita do texto. */
+@media (min-width: 1024px) {
+  .home-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+}
+
+/* Movimento reduzido: as fotos ficam paradas e visíveis. Regra no fim do arquivo. */
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__photo {
+    animation: none;
+    opacity: 1;
+    filter: none;
+  }
+}

@@ -1,0 +1,38 @@
+/* Estilos de cadastro e login (prefixo auth-). Cores vêm de tokens.css. */
+.auth {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.auth__card {
+  margin-bottom: var(--space-5);
+}
+
+.auth__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .auth__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.auth__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.auth__links a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.auth__links a:hover {
+  color: var(--color-accent-hover);
+}

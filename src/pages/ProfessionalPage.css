@@ -1,0 +1,131 @@
+/* Perfil do profissional. Prefixo pro-profile, para não colidir com outras páginas. */
+
+.pro-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.pro-profile__back {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.pro-profile__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pro-profile__summary > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pro-profile__name {
+  margin: 0;
+  font-size: 1.6rem;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.pro-profile__price {
+  color: var(--color-text-strong);
+  font-weight: 500;
+}
+
+.pro-profile__summary .btn {
+  width: 100%;
+}
+
+.pro-profile__content {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pro-profile__content h2 {
+  margin: var(--space-4) 0 0;
+  font-size: 1.25rem;
+  color: var(--color-text-strong);
+}
+
+.pro-profile__content p,
+.pro-profile__content li {
+  overflow-wrap: anywhere;
+}
+
+.pro-profile__content p {
+  margin: 0;
+}
+
+.pro-profile__locais {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pro-profile__services {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pro-profile__portfolio {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.pro-profile__work {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+}
+
+@media (min-width: 768px) {
+  .pro-profile {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    grid-template-areas:
+      'voltar voltar'
+      'resumo conteudo';
+    align-items: start;
+  }
+
+  .pro-profile__back {
+    grid-area: voltar;
+  }
+
+  .pro-profile__summary {
+    grid-area: resumo;
+  }
+
+  .pro-profile__content {
+    grid-area: conteudo;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pro-profile__summary {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-4));
+  }
+
+  .pro-profile__portfolio {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

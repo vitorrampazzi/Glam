@@ -1,0 +1,14 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+  background:
+    linear-gradient(var(--avatar-angle, 135deg), rgb(255 215 0 / 0.22), rgb(255 215 0 / 0) 70%),
+    var(--color-surface-2);
+  border: 1px solid rgb(255 215 0 / 0.35);
+}
