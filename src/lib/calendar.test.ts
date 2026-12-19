@@ -1,11 +1,17 @@
 import {
+  BOOKING_WINDOW_DAYS,
   MONTHS,
   TIME_SLOTS,
   WEEKDAYS_SHORT,
+  addDays,
   availableSlots,
   buildMonthGrid,
+  businessNow,
   isPastDate,
   isUpcoming,
+  isValidTimeSlot,
+  isWithinBookingWindow,
+  lastBookableDate,
 } from './calendar';
 
 const hoje = new Date(2026, 11, 17);
@@ -109,5 +115,71 @@ describe('MONTHS e WEEKDAYS_SHORT', () => {
     expect(WEEKDAYS_SHORT).toHaveLength(7);
     expect(WEEKDAYS_SHORT[0]).toBe('Dom');
     expect(WEEKDAYS_SHORT[WEEKDAYS_SHORT.length - 1]).toBe('Sáb');
+  });
+});
+
+describe('businessNow', () => {
+  it('converte o instante para data e hora de São Paulo (UTC-3)', () => {
+    expect(businessNow(new Date('2026-12-17T13:05:00Z'))).toEqual({ date: '2026-12-17', time: '10:05' });
+  });
+
+  it('ainda é o dia anterior em São Paulo logo depois da meia-noite UTC', () => {
+    expect(businessNow(new Date('2026-12-18T02:30:00Z'))).toEqual({ date: '2026-12-17', time: '23:30' });
+  });
+
+  it('mostra meia-noite como 00:00, não 24:00', () => {
+    expect(businessNow(new Date('2026-12-18T03:00:00Z')).time).toBe('00:00');
+  });
+});
+
+describe('regras com instante em UTC', () => {
+  const agoraUtc = new Date('2026-12-18T01:00:00Z'); // 22:00 de 17/12 em São Paulo
+
+  it('não considera passado o dia 17 às 22:00 de São Paulo', () => {
+    expect(isPastDate('2026-12-17', agoraUtc)).toBe(false);
+  });
+
+  it('não oferece mais horários no dia 17 depois das 19:00 de São Paulo', () => {
+    expect(availableSlots('2026-12-17', agoraUtc)).toEqual([]);
+  });
+
+  it('considera futuro qualquer horário do dia 18 em São Paulo', () => {
+    expect(isUpcoming('2026-12-18', '09:00', agoraUtc)).toBe(true);
+  });
+});
+
+describe('janela de reservas', () => {
+  it('soma dias atravessando mês e ano', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+  });
+
+  it(`vai até ${BOOKING_WINDOW_DAYS} dias depois de hoje`, () => {
+    expect(lastBookableDate(agora)).toBe(addDays('2026-12-17', BOOKING_WINDOW_DAYS));
+  });
+
+  it('aceita hoje e o último dia, recusa ontem e o dia seguinte ao último', () => {
+    const ultimo = lastBookableDate(agora);
+    expect(isWithinBookingWindow('2026-12-17', agora)).toBe(true);
+    expect(isWithinBookingWindow(ultimo, agora)).toBe(true);
+    expect(isWithinBookingWindow('2026-12-16', agora)).toBe(false);
+    expect(isWithinBookingWindow(addDays(ultimo, 1), agora)).toBe(false);
+  });
+
+  it('marca na grade os dias depois da janela', () => {
+    const junho = buildMonthGrid(2027, 5, hoje);
+    const ultimo = lastBookableDate(hoje);
+    expect(junho.find((c) => c.iso === ultimo)?.isAfterWindow).toBe(false);
+    expect(junho.find((c) => c.iso === addDays(ultimo, 1))?.isAfterWindow).toBe(true);
+  });
+});
+
+describe('isValidTimeSlot', () => {
+  it('aceita só horários da grade', () => {
+    expect(isValidTimeSlot('09:00')).toBe(true);
+    expect(isValidTimeSlot('19:00')).toBe(true);
+    expect(isValidTimeSlot('08:00')).toBe(false);
+    expect(isValidTimeSlot('09:30')).toBe(false);
+    expect(isValidTimeSlot('9:00')).toBe(false);
   });
 });

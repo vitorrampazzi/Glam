@@ -5,9 +5,9 @@ import { DemoNotice } from '../components/DemoNotice';
 import { usePageTitle } from '../components/PageTitle';
 import { ProfessionalCard } from '../components/ProfessionalCard';
 import { getCategory, LOCATION_LABEL } from '../data/categories';
+import { MAX_LENGTH } from '../lib/validation';
 import { listProfessionals } from '../services/catalog';
-import type { SortOption } from '../services/catalog';
-import type { Category, Professional, ServiceLocation } from '../types';
+import type { Category, Professional, ServiceLocation, SortOption } from '../types';
 import NotFoundPage from './NotFoundPage';
 import './CategoryPage.css';
 
@@ -113,6 +113,7 @@ function CategoryList({ category }: { category: Category }) {
             id="categoria-busca"
             type="search"
             className="input"
+            maxLength={MAX_LENGTH.busca}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Digite um nome ou serviço"

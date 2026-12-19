@@ -1,11 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderRoute } from '../test/renderRoute';
+import { fakeApi } from '../test/fakeApi';
 import * as catalog from '../services/catalog';
 
 function cartoes(): HTMLElement[] {
   return screen.getAllByRole('article');
 }
+
+/** Caminho da última chamada à lista de profissionais. */
+const ultimaBusca = () => fakeApi.calls.filter((c) => c.path.startsWith('/api/profissionais?')).at(-1)?.path;
 
 describe('CategoryPage (barbeiros)', () => {
   afterEach(() => {
@@ -45,6 +49,21 @@ describe('CategoryPage (barbeiros)', () => {
     await user.type(screen.getByLabelText('Buscar por nome ou serviço'), 'joao');
     expect(await screen.findByText('1 profissional encontrado')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'João Fernandes' })).toBeInTheDocument();
+  });
+
+  it('a busca aceita até 60 caracteres e vai para a API junto com a categoria', async () => {
+    const user = userEvent.setup();
+    renderRoute('/profissionais/barbeiro');
+    await screen.findByText('10 profissionais encontrados');
+    expect(ultimaBusca()).toBe('/api/profissionais?categoria=barbeiro&ordenar=relevancia');
+
+    const busca = screen.getByLabelText('Buscar por nome ou serviço');
+    expect(busca).toHaveAttribute('id', 'categoria-busca');
+    expect(busca).toHaveAttribute('maxLength', '60');
+
+    await user.type(busca, 'joao');
+    expect(await screen.findByText('1 profissional encontrado')).toBeInTheDocument();
+    expect(ultimaBusca()).toBe('/api/profissionais?categoria=barbeiro&busca=joao&ordenar=relevancia');
   });
 
   it('ordena por menor preço, maior preço e melhor avaliação', async () => {

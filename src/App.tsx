@@ -20,7 +20,7 @@ import SignUpPage from './pages/SignUpPage';
  * /profissional/:id              perfil do profissional
  * /reservar/:id                  agendamento (exige login)
  * /agendamento/:bookingId        confirmação (exige login)
- * /criar-conta, /entrar          conta de demonstração
+ * /criar-conta, /entrar          conta
  * /minha-conta                   área do usuário (exige login)
  * /quem-somos                    equipe do TCC
  */

@@ -3,10 +3,20 @@ import { Link, useNavigate } from 'react-router';
 import { DemoNotice } from '../components/DemoNotice';
 import { usePageTitle } from '../components/PageTitle';
 import { useAuth } from '../context/AuthContext';
+import { ApiError } from '../lib/api';
+import { businessNow } from '../lib/calendar';
 import { toISODate } from '../lib/format';
 import { maskCPF, maskCellphone } from '../lib/masks';
-import { ageOn, isValidCPF, isValidCellphone, isValidEmail, passwordProblem } from '../lib/validation';
-import { AuthError } from '../services/auth';
+import {
+  birthDateProblem,
+  emailProblem,
+  isValidCPF,
+  isValidCellphone,
+  MAX_LENGTH,
+  normalizeEmail,
+  passwordProblem,
+  textProblem,
+} from '../lib/validation';
 import './AuthPages.css';
 
 type Campo = 'nome' | 'sobrenome' | 'nascimento' | 'celular' | 'cpf' | 'email' | 'emailConfirm' | 'senha' | 'senhaConfirm';
@@ -52,26 +62,37 @@ const IDS: Record<Campo, string> = {
 /** Ordem em que os campos são conferidos e recebem o foco. */
 const ORDEM: Campo[] = ['nome', 'sobrenome', 'nascimento', 'celular', 'cpf', 'email', 'emailConfirm', 'senha', 'senhaConfirm'];
 
+/** Campos do formulário que a API pode apontar em `campos` no erro 400. */
+const CAMPOS_DA_API: readonly Campo[] = ['nome', 'sobrenome', 'nascimento', 'celular', 'cpf', 'email', 'senha'];
+
 function validar(v: Valores, hoje: Date): Erros {
   const erros: Erros = {};
-  if (!v.nome.trim()) erros.nome = 'Informe o nome.';
-  if (!v.sobrenome.trim()) erros.sobrenome = 'Informe o sobrenome.';
-  if (!v.nascimento) {
-    erros.nascimento = 'Informe a data de nascimento.';
-  } else {
-    const idade = ageOn(v.nascimento, hoje);
-    if (idade === null || idade < 0) erros.nascimento = 'Data de nascimento inválida.';
-    else if (idade < 18) erros.nascimento = 'É preciso ter 18 anos ou mais.';
-  }
+  const problemaNome = textProblem(v.nome, MAX_LENGTH.nome, 'Informe o nome.');
+  if (problemaNome) erros.nome = problemaNome;
+  const problemaSobrenome = textProblem(v.sobrenome, MAX_LENGTH.sobrenome, 'Informe o sobrenome.');
+  if (problemaSobrenome) erros.sobrenome = problemaSobrenome;
+  const problemaNascimento = birthDateProblem(v.nascimento, businessNow(hoje).date);
+  if (problemaNascimento) erros.nascimento = problemaNascimento;
   if (!isValidCellphone(v.celular)) erros.celular = 'Informe um celular válido com DDD.';
   if (!isValidCPF(v.cpf)) erros.cpf = 'CPF inválido.';
-  if (!isValidEmail(v.email)) erros.email = 'Informe um e-mail válido.';
+  const problemaEmail = emailProblem(v.email);
+  if (problemaEmail) erros.email = problemaEmail;
   if (!v.emailConfirm.trim()) erros.emailConfirm = 'Confirme o e-mail.';
-  else if (v.email.trim().toLowerCase() !== v.emailConfirm.trim().toLowerCase()) erros.emailConfirm = 'Os e-mails não são iguais.';
+  else if (normalizeEmail(v.email) !== normalizeEmail(v.emailConfirm)) erros.emailConfirm = 'Os e-mails não são iguais.';
   const problemaSenha = passwordProblem(v.senha);
   if (problemaSenha !== null) erros.senha = problemaSenha;
   if (!v.senhaConfirm) erros.senhaConfirm = 'Confirme a senha.';
   else if (v.senhaConfirm !== v.senha) erros.senhaConfirm = 'As senhas não são iguais.';
+  return erros;
+}
+
+/** Erros de campo que a API devolveu, só dos campos que existem no formulário. */
+function errosDaApi(campos: Record<string, string>): Erros {
+  const erros: Erros = {};
+  for (const campo of CAMPOS_DA_API) {
+    const mensagem = campos[campo];
+    if (mensagem) erros[campo] = mensagem;
+  }
   return erros;
 }
 
@@ -132,11 +153,20 @@ export default function SignUpPage() {
       });
       navigate('/minha-conta', { replace: true });
     } catch (err) {
-      if (err instanceof AuthError) {
-        setErrors({ email: err.message });
+      if (!(err instanceof ApiError)) {
+        setFormError('Não foi possível criar a conta agora. Tente novamente.');
+      } else if (err.codigo === 'email_em_uso') {
+        setErrors({ email: err.mensagem });
         document.getElementById(IDS.email)?.focus();
       } else {
-        setFormError('Não foi possível criar a conta agora. Tente novamente.');
+        const erros = errosDaApi(err.campos);
+        const primeiro = ORDEM.find((campo) => erros[campo]);
+        if (primeiro) {
+          setErrors(erros);
+          document.getElementById(IDS[primeiro])?.focus();
+        } else {
+          setFormError(err.mensagem);
+        }
       }
     } finally {
       setEnviando(false);
@@ -147,7 +177,7 @@ export default function SignUpPage() {
     <section className="container section auth">
       <h1 className="section-title">Criar conta</h1>
       <DemoNotice>
-        Demonstração: a conta fica salva só neste navegador, sem servidor. A senha não é guardada em texto e o CPF é só
+        Sua conta fica guardada no servidor da Glam. A senha é guardada com criptografia, nunca em texto, e o CPF é só
         conferido, nunca guardado.
       </DemoNotice>
 
@@ -171,7 +201,7 @@ export default function SignUpPage() {
                 id={IDS.nome}
                 type="text"
                 autoComplete="given-name"
-                maxLength={60}
+                maxLength={MAX_LENGTH.nome}
                 value={valores.nome}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => alterar('nome', e.target.value)}
                 {...atributosErro('nome')}
@@ -188,7 +218,7 @@ export default function SignUpPage() {
                 id={IDS.sobrenome}
                 type="text"
                 autoComplete="family-name"
-                maxLength={60}
+                maxLength={MAX_LENGTH.sobrenome}
                 value={valores.sobrenome}
                 onChange={(e) => alterar('sobrenome', e.target.value)}
                 {...atributosErro('sobrenome')}
@@ -268,7 +298,7 @@ export default function SignUpPage() {
               id={IDS.email}
               type="email"
               autoComplete="email"
-              maxLength={120}
+              maxLength={MAX_LENGTH.email}
               value={valores.email}
               onChange={(e) => alterar('email', e.target.value)}
               {...atributosErro('email')}
@@ -285,6 +315,7 @@ export default function SignUpPage() {
               id={IDS.emailConfirm}
               type="email"
               autoComplete="off"
+              maxLength={MAX_LENGTH.email}
               value={valores.emailConfirm}
               onChange={(e) => alterar('emailConfirm', e.target.value)}
               {...atributosErro('emailConfirm')}

@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { DemoNotice } from '../components/DemoNotice';
+import { avisoDaNavegacao } from '../components/Layout';
 import { usePageTitle } from '../components/PageTitle';
 import { useAuth } from '../context/AuthContext';
+import { ApiError } from '../lib/api';
 import { isValidEmail } from '../lib/validation';
-import { AuthError } from '../services/auth';
 import './AuthPages.css';
 
 /** Aceita só caminhos internos do próprio site; qualquer outra coisa vai para a minha conta. */
@@ -15,7 +16,9 @@ function destinoSeguro(voltar: string | null): string {
   if (/[\u0000-\u001F\u007F]/.test(voltar) || !voltar.startsWith('/')) return padrao;
   try {
     const url = new URL(voltar, window.location.origin);
-    if (url.origin === window.location.origin) return url.pathname + url.search + url.hash;
+    const destino = url.pathname + url.search + url.hash;
+    // Depois de resolver "." e "..", "//site" ou "/\site" no começo seria lido como outro site.
+    if (url.origin === window.location.origin && /^\/(?![/\\])/.test(destino)) return destino;
   } catch {
     // Endereço malformado: cai no padrão abaixo.
   }
@@ -26,8 +29,11 @@ export default function LoginPage() {
   usePageTitle('Entrar');
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const voltar = params.get('voltar');
+  // O Layout já mostra o aviso da navegação (ex.: sessão expirada); não repete "Entre para continuar."
+  const temAviso = avisoDaNavegacao(location.state) !== null;
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [erroEmail, setErroEmail] = useState<string | null>(null);
@@ -52,8 +58,10 @@ export default function LoginPage() {
       await signIn(email.trim(), senha);
       await navigate(destinoSeguro(voltar), { replace: true });
     } catch (err) {
-      if (err instanceof AuthError) {
-        setFormError(err.message);
+      if (err instanceof ApiError) {
+        setFormError(err.mensagem);
+        if (err.campos.email) setErroEmail(err.campos.email);
+        if (err.campos.senha) setErroSenha(err.campos.senha);
       } else {
         setFormError('Não foi possível entrar agora. Tente novamente.');
       }
@@ -66,8 +74,11 @@ export default function LoginPage() {
   return (
     <section className="container section auth">
       <h1 className="section-title">Faça seu login</h1>
-      {voltar && <p className="alert alert--info">Entre para continuar.</p>}
-      <DemoNotice>Demonstração: não existe servidor. Só entram contas criadas neste navegador.</DemoNotice>
+      {voltar && !temAviso && <p className="alert alert--info">Entre para continuar.</p>}
+      <DemoNotice>
+        Sua conta e seus agendamentos ficam guardados no servidor da Glam. Os profissionais são fictícios e não recebem
+        pedidos.
+      </DemoNotice>
 
       <form className="card auth__card" noValidate onSubmit={enviar}>
         {formError && (

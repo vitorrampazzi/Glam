@@ -51,7 +51,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="container footer__bottom">
-        <p>Projeto de portfólio. Profissionais, avaliações e preços são fictícios, e contas e agendamentos ficam salvos só neste navegador.</p>
+        <p>Projeto de portfólio. Profissionais, avaliações e preços são fictícios, e os profissionais não recebem pedidos. Contas e agendamentos ficam guardados no servidor da Glam.</p>
       </div>
     </footer>
   );
