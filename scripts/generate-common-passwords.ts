@@ -6,7 +6,6 @@
  *
  * Uso: npx tsx scripts/generate-common-passwords.ts <caminho-da-lista> [quantidade]
  */
-import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { passwordProblem } from '../src/lib/validation.js';
 
@@ -29,21 +28,21 @@ for (const line of readFileSync(source, 'utf8').split(/\r?\n/)) {
   if (selected.length === amount) break;
 }
 
-const hashes = selected.map((p) => createHash('sha256').update(p, 'utf8').digest('hex').slice(0, 16)).sort();
+// A lista vai em base64 só para o repositório não exibir as senhas em texto.
+const encoded = Buffer.from(selected.join('\n'), 'utf8').toString('base64');
 const lines: string[] = [];
-for (let i = 0; i < hashes.length; i += 8) lines.push(hashes.slice(i, i + 8).join(' '));
+for (let i = 0; i < encoded.length; i += 76) lines.push(encoded.slice(i, i + 76));
 
-const output = `import { createHash } from 'node:crypto';
-
-/*
+const output = `/*
  * Arquivo gerado por scripts/generate-common-passwords.ts. Não editar à mão.
  *
- * As ${hashes.length} senhas mais usadas da lista "100k-most-used-passwords-NCSC"
- * (SecLists, licença MIT) que passariam na regra de passwordProblem, em minúsculas.
- * Guardamos só os 16 primeiros caracteres hexadecimais do SHA-256 de cada uma,
- * para o repositório não exibir a lista em texto.
+ * As ${selected.length} senhas mais usadas da lista "100k-most-used-passwords-NCSC"
+ * (SecLists, licença MIT) que passariam na regra de passwordProblem, em minúsculas,
+ * uma por linha. A lista fica em base64 só para o repositório não exibir as senhas
+ * em texto. A conferência compara o texto: a senha de quem se cadastra não passa por
+ * nenhum hash rápido (o único hash de senha do sistema é o Argon2id).
  */
-const HASHES = \`
+const LISTA = \`
 ${lines.join('\n')}
 \`;
 
@@ -53,10 +52,9 @@ let index: Set<string> | null = null;
 
 /** Senha que aparece na lista de senhas mais usadas (sem diferenciar maiúsculas). */
 export function isCommonPassword(password: string): boolean {
-  index ??= new Set(HASHES.split(/\\s+/).filter(Boolean));
-  const digest = createHash('sha256').update(password.toLowerCase(), 'utf8').digest('hex').slice(0, 16);
-  return index.has(digest);
+  index ??= new Set(Buffer.from(LISTA.replace(/\\s+/g, ''), 'base64').toString('utf8').split('\\n').filter(Boolean));
+  return index.has(password.toLowerCase());
 }
 `;
 writeFileSync(new URL('../server/domain/common-passwords.ts', import.meta.url), output);
-console.log(`server/domain/common-passwords.ts gerado com ${hashes.length} senhas.`);
+console.log(`server/domain/common-passwords.ts gerado com ${selected.length} senhas.`);
