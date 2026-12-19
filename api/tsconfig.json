@@ -1,7 +1,12 @@
 {
+  // A Vercel usa este arquivo para conferir os tipos da função. "module" e "strict" ficam
+  // escritos aqui porque o build da Vercel olha só este arquivo (sem o "extends") e,
+  // quando não acha "module", liga o NodeNext com "strict": false.
   "extends": "../tsconfig.server.json",
   "compilerOptions": {
-    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.api.tsbuildinfo"
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true
   },
   "include": ["."]
 }

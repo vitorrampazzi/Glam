@@ -46,12 +46,13 @@ Todos os papéis rodaram em Opus, esforço máximo, a pedido do dono.
   - cabeçalhos e CSP sem violação;
   - log da API sem e-mail, senha, CPF, IP, cookie ou query string;
   - `npm audit` sem vulnerabilidade;
-  - ataques de corrida no login (12 e 25 pedidos em paralelo, 2 e 11 IPs) barrados no limite exato.
+  - ataques de corrida no login (12 e 25 pedidos em paralelo, 2 e 11 IPs) barrados no limite exato;
+  - preview na Vercel, ainda sem banco: a função sobe, a reescrita entrega `/api/saude` à função com o caminho original, os cabeçalhos de segurança aparecem e a resposta é o 503 esperado sem `PREVIEW_DATABASE_URL`. O log cita só os nomes das variáveis que faltam;
+  - CI do PR: qualidade, API no MySQL 8.4 e no TiDB 8.5.6, e CodeQL.
 - Falhou: nada na rodada final.
 - Não executado:
   - preview e produção na Vercel com banco, que dependem do banco criado pelo dono e da autorização;
   - TiDB Cloud de verdade (só o TiDB local);
-  - CI do GitHub, que roda no PR;
   - navegadores além do Chromium e leitor de tela.
 
 ## Decisões
@@ -61,6 +62,8 @@ Todos os papéis rodaram em Opus, esforço máximo, a pedido do dono.
 - Login falho: o pedido reserva a tentativa antes do Argon2 e o login certo devolve a reserva. Um 429 não devolve, o que só bloqueia a mais numa rajada (falha para o lado seguro).
 - IP do cliente só pelo `x-real-ip`, que a borda da Vercel grava. A documentação da Vercel diz que ela sobrescreve esse cabeçalho e não repassa o que vem do cliente.
 - O migrador nunca confia em `VERCEL=1` vindo do `.env`; `up` em host remoto sempre pede `--confirmar-remoto`.
+- Senha comum: a conferência compara o texto da lista, guardada em base64 no repositório, e a senha da pessoa não passa por hash rápido nenhum. Na primeira versão a lista era de SHA-256 truncado, e o CodeQL do PR apontou isso como hash de senha fraco. Era falso positivo (o hash nunca era guardado), mas a troca tira a dúvida e dá o mesmo resultado nas 200 mil entradas conferidas.
+- Node 22 fixo (`"engines": "22.x"`), igual à CI e aos testes. Com `>=22`, a Vercel usava o Node 26 e ia trocar de versão sozinha a cada lançamento.
 - Riscos aceitos:
   - o cadastro responde 409 quando o e-mail já tem conta;
   - quem tiver 10 ou mais IPs consegue travar o login de outra pessoa por até 1 hora;
@@ -74,10 +77,12 @@ Todos os papéis rodaram em Opus, esforço máximo, a pedido do dono.
 - Autorizar a publicação: merge da PR 1 e depois desta, com a migração em produção.
 - Conferir no primeiro deploy: o `x-real-ip` chegando, o `VERCEL=1` no build e o certificado do TiDB passando na verificação.
 - Banco próprio para os previews (`PREVIEW_DATABASE_URL`), se quiser testar previews com dados.
+- Subir o Node antes de abril de 2027, quando acaba o suporte do 22.
 
 ## Lições
 - O atalho de texto no proxy do Vite (`'/api': 'http://...'`) liga `changeOrigin` e troca o `Host`. A conferência de origem quebrou só no navegador: o teste de unidade não pegou e o E2E pegou.
 - Ler a contagem e só somar depois deixa rajadas passarem do limite. O certo é somar primeiro, ler depois e devolver no sucesso.
 - `GREATEST(coluna - 1, 0)` em coluna `UNSIGNED` dá o erro 1690 no MySQL e no TiDB. A guarda vai no `WHERE`.
 - O tamanho do e-mail se mede depois de normalizar: o `İ` vira 2 caracteres em minúsculas.
+- O build da Vercel confere os tipos da função com o `tsconfig.json` mais perto dela e, quando esse arquivo não diz o `module`, desliga o `strict`. Sem `api/tsconfig.json`, o log do build mostrava erros que o `npm run typecheck` não mostra.
 - Agentes no esforço máximo esgotaram o limite de uso da conta duas vezes, e o Docker caiu junto com a sessão parada. Retomar o agente e subir o Docker de novo resolveu.
