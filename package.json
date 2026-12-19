@@ -12,15 +12,26 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:api": "tsx watch server/dev.ts",
+    "test:api": "vitest run --config vitest.server.config.ts",
+    "db:migrate": "tsx server/db/migrate.ts up",
+    "db:migrate:vercel": "tsx server/db/migrate.ts vercel-build"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@node-rs/argon2": "^2.2.2",
+    "@vercel/functions": "^4.0.4",
+    "hono": "^5.0.3",
+    "mysql2": "^3.27.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.5"
+    "react-router": "^8.5.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@hono/node-server": "^2.1.13",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -32,6 +43,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",

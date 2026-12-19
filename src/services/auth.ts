@@ -1,75 +1,41 @@
-import { newId, readJSON, writeJSON } from '../lib/storage';
-import { onlyDigits } from '../lib/validation';
-import type { SignUpInput, User } from '../types';
+import { apiRequest } from '../lib/api';
+import type { SessionResponse, SignUpInput, User, UserResponse } from '../types';
 
-/**
- * Contas de DEMONSTRAÇÃO guardadas só no navegador (localStorage).
- * Não é autenticação real: não existe servidor nem banco ainda.
- * A senha nunca é guardada em texto: guardamos um hash SHA-256 com sal.
- * O CPF não é guardado (só é validado no formulário).
+/*
+ * Conta e sessão, guardadas no servidor da Glam. O cookie de sessão é
+ * HttpOnly: o front nunca lê nem guarda token ou senha.
  */
 
-const USERS_KEY = 'glam:users';
-const SESSION_KEY = 'glam:session';
-
-interface StoredUser extends User {
-  senhaHash: string;
-  sal: string;
-}
-
-export class AuthError extends Error {}
-
-async function hashPassword(password: string, salt: string): Promise<string> {
-  const data = new TextEncoder().encode(`${salt}:${password}`);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-const readUsers = (): StoredUser[] => readJSON<StoredUser[]>(USERS_KEY, []);
-
-function toPublic(u: StoredUser): User {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { senhaHash, sal, ...user } = u;
-  return user;
-}
-
 export async function signUp(input: SignUpInput): Promise<User> {
-  const email = input.email.trim().toLowerCase();
-  const users = readUsers();
-  if (users.some((u) => u.email === email)) throw new AuthError('Já existe uma conta com este e-mail.');
-  const sal = newId();
-  const stored: StoredUser = {
-    id: newId(),
-    nome: input.nome.trim(),
-    sobrenome: input.sobrenome.trim(),
-    email,
-    celular: onlyDigits(input.celular),
+  const { usuario } = await apiRequest<UserResponse>('POST', '/contas', {
+    nome: input.nome,
+    sobrenome: input.sobrenome,
+    email: input.email,
+    celular: input.celular,
+    cpf: input.cpf,
     nascimento: input.nascimento,
+    senha: input.senha,
     endereco: input.endereco,
-    criadoEm: new Date().toISOString(),
-    sal,
-    senhaHash: await hashPassword(input.senha, sal),
-  };
-  writeJSON(USERS_KEY, [...users, stored]);
-  writeJSON(SESSION_KEY, stored.id);
-  return toPublic(stored);
+  });
+  return usuario;
 }
 
 export async function signIn(email: string, senha: string): Promise<User> {
-  const user = readUsers().find((u) => u.email === email.trim().toLowerCase());
-  if (!user || (await hashPassword(senha, user.sal)) !== user.senhaHash) {
-    throw new AuthError('E-mail ou senha incorretos.');
-  }
-  writeJSON(SESSION_KEY, user.id);
-  return toPublic(user);
+  const { usuario } = await apiRequest<UserResponse>('POST', '/sessao', { email, senha });
+  return usuario;
 }
 
-export function signOut(): void {
-  localStorage.removeItem(SESSION_KEY);
+export async function signOut(): Promise<void> {
+  await apiRequest<void>('DELETE', '/sessao');
 }
 
-export function currentUser(): User | null {
-  const id = readJSON<string | null>(SESSION_KEY, null);
-  const user = id ? readUsers().find((u) => u.id === id) : undefined;
-  return user ? toPublic(user) : null;
+/** Usuário da sessão atual, ou null quando não há sessão válida. */
+export async function currentUser(): Promise<User | null> {
+  const resposta = await apiRequest<SessionResponse>('GET', '/sessao');
+  return resposta.usuario ?? null;
+}
+
+/** Exclui a conta e todos os agendamentos dela. Pede a senha de novo. */
+export async function deleteAccount(senha: string): Promise<void> {
+  await apiRequest<void>('DELETE', '/contas/eu', { senha });
 }

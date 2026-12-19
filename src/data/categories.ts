@@ -1,4 +1,4 @@
-import type { Category, CategoryId, ServiceLocation } from '../types';
+import type { Category, CategoryId, ServiceLocation } from '../types.js';
 
 export const CATEGORIES: readonly Category[] = [
   {

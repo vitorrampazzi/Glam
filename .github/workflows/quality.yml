@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -15,7 +18,39 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  api:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - banco: mysql
+            imagem: mysql:8.4
+            url: mysql://root@127.0.0.1:3306/glam_teste
+          - banco: tidb
+            imagem: pingcap/tidb:v8.5.6
+            url: mysql://root@127.0.0.1:4000/glam_teste
+    services:
+      banco:
+        image: ${{ matrix.imagem }}
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+          - 4000:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:api
+        env:
+          TEST_DATABASE_URL: ${{ matrix.url }}

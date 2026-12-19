@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderRoute } from '../test/renderRoute';
+import { fakeApi } from '../test/fakeApi';
 import * as bookings from '../services/bookings';
 import { signUp } from '../services/auth';
+import type { NewBookingInput } from '../types';
 
 const CONTA = {
   nome: 'Ana',
@@ -10,7 +12,7 @@ const CONTA = {
   celular: '(11) 91234-5678',
   cpf: '529.982.247-25',
   nascimento: '2000-06-15',
-  senha: 'abc12345',
+  senha: 'Vento7Mar2026',
   endereco: null,
 };
 
@@ -18,15 +20,17 @@ async function criarContaLogada() {
   return signUp(CONTA);
 }
 
-const RESERVA = {
+const RESERVA: NewBookingInput = {
   professionalId: 'cabeleireiro-ana-silva',
   servico: 'Tintura',
   data: '2026-12-18',
   horario: '10:00',
-  local: 'estabelecimento' as const,
+  local: 'estabelecimento',
   endereco: null,
   paraQuem: 'Ana Souza',
 };
+
+const chamadasDoPerfil = () => fakeApi.calls.filter((c) => c.method === 'GET' && /^\/api\/profissionais\/[^/?]+$/.test(c.path));
 
 describe('BookingDonePage', () => {
   beforeEach(() => {
@@ -40,8 +44,8 @@ describe('BookingDonePage', () => {
   });
 
   it('mostra o resumo da reserva confirmada', async () => {
-    const user = await criarContaLogada();
-    const reserva = await bookings.createBooking(user.id, RESERVA);
+    await criarContaLogada();
+    const reserva = await bookings.createBooking(RESERVA);
     renderRoute('/agendamento/' + reserva.id);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Agendamento confirmado' })).toBeInTheDocument();
@@ -53,13 +57,40 @@ describe('BookingDonePage', () => {
     expect(screen.getByText('Rua Flores, 123, Centro')).toBeInTheDocument();
     expect(screen.getByText('Ana Souza')).toBeInTheDocument();
     expect(
-      screen.getByText(/Demonstração: este agendamento fica salvo só neste navegador/),
+      screen.getByText(
+        'Este agendamento está guardado no servidor da Glam. Como os profissionais são fictícios, o pedido não foi enviado a ninguém.',
+      ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/neste navegador/)).toBeNull();
+    expect(fakeApi.calls.some((c) => c.method === 'GET' && c.path === `/api/agendamentos/${reserva.id}`)).toBe(true);
+  });
+
+  it('em domicílio, mostra o endereço com o CEP formatado e não busca o perfil do profissional', async () => {
+    await criarContaLogada();
+    const reserva = await bookings.createBooking({
+      ...RESERVA,
+      local: 'domicilio',
+      endereco: {
+        cep: '01001000',
+        logradouro: 'Praça da Sé',
+        numero: '10',
+        complemento: 'Apto 2',
+        bairro: 'Sé',
+        cidade: 'São Paulo',
+        uf: 'sp',
+      },
+    });
+    renderRoute('/agendamento/' + reserva.id);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agendamento confirmado' })).toBeInTheDocument();
+    expect(screen.getByText('Praça da Sé, 10, Apto 2, Sé, São Paulo, SP, CEP 01001-000')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ana Silva' })).toBeInTheDocument();
+    expect(chamadasDoPerfil()).toHaveLength(0);
   });
 
   it('os links levam a Ver meus agendamentos e à página inicial', async () => {
-    const user = await criarContaLogada();
-    const reserva = await bookings.createBooking(user.id, RESERVA);
+    await criarContaLogada();
+    const reserva = await bookings.createBooking(RESERVA);
     renderRoute('/agendamento/' + reserva.id);
     await screen.findByRole('heading', { level: 1, name: 'Agendamento confirmado' });
 
@@ -69,9 +100,9 @@ describe('BookingDonePage', () => {
   });
 
   it('reserva cancelada mostra Agendamento cancelado', async () => {
-    const user = await criarContaLogada();
-    const reserva = await bookings.createBooking(user.id, RESERVA);
-    await bookings.cancelBooking(user.id, reserva.id);
+    await criarContaLogada();
+    const reserva = await bookings.createBooking(RESERVA);
+    await bookings.cancelBooking(reserva.id);
     renderRoute('/agendamento/' + reserva.id);
     expect(await screen.findByRole('heading', { level: 1, name: 'Agendamento cancelado' })).toBeInTheDocument();
   });
@@ -82,13 +113,22 @@ describe('BookingDonePage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument();
   });
 
-  it('reserva de outro usuário mostra página não encontrada', async () => {
-    const user = await criarContaLogada();
-    const outra = await bookings.createBooking('outro-usuario', RESERVA);
-    expect(outra.userId).toBe('outro-usuario');
-    expect(user.id).not.toBe('outro-usuario');
-    renderRoute('/agendamento/' + outra.id);
+  it('reserva de outra pessoa mostra página não encontrada', async () => {
+    await criarContaLogada();
+    const deOutraPessoa = fakeApi.addBookingForOtherUser(RESERVA);
+    renderRoute('/agendamento/' + deOutraPessoa.id);
     expect(await screen.findByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument();
+    expect(screen.queryByText('Tintura')).toBeNull();
+  });
+
+  it('erro da API mostra a mensagem de falha ao carregar', async () => {
+    await criarContaLogada();
+    const reserva = await bookings.createBooking(RESERVA);
+    fakeApi.respondOnce('GET', `/api/agendamentos/${reserva.id}`, 503, {
+      erro: { codigo: 'servico_indisponivel', mensagem: 'O serviço está indisponível agora. Tente de novo em instantes.' },
+    });
+    renderRoute('/agendamento/' + reserva.id);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o agendamento. Tente novamente.');
   });
 
   it('sem login leva para /entrar', async () => {

@@ -67,8 +67,9 @@ export type BookingStatus = 'confirmado' | 'cancelado';
 
 export interface Booking {
   id: string;
-  userId: string;
   professionalId: string;
+  /** Nome do profissional no momento da leitura (evita uma consulta por agendamento). */
+  professionalNome: string;
   servico: string;
   /** Data no formato AAAA-MM-DD. */
   data: string;
@@ -83,4 +84,87 @@ export interface Booking {
   criadoEm: string;
 }
 
-export type NewBookingInput = Omit<Booking, 'id' | 'userId' | 'status' | 'criadoEm'>;
+export type NewBookingInput = Omit<Booking, 'id' | 'professionalNome' | 'status' | 'criadoEm'>;
+
+/* Contrato da API (/api). O servidor e o front usam estes tipos. */
+
+export type SortOption = 'relevancia' | 'avaliacao' | 'menor-preco' | 'maior-preco';
+
+export interface ProfessionalFilter {
+  categoria?: CategoryId;
+  local?: ServiceLocation;
+  busca?: string;
+  ordenar?: SortOption;
+  /** De 1 a 40. Sem limite, a API devolve todos os que passam no filtro. */
+  limite?: number;
+}
+
+export interface SignInInput {
+  email: string;
+  senha: string;
+}
+
+export interface DeleteAccountInput {
+  senha: string;
+}
+
+export type ApiErrorCode =
+  | 'dados_invalidos'
+  | 'nao_autenticado'
+  | 'credenciais_invalidas'
+  | 'senha_incorreta'
+  | 'origem_invalida'
+  | 'nao_encontrado'
+  | 'email_em_uso'
+  | 'horario_ocupado'
+  | 'limite_agendamentos'
+  | 'agendamento_passado'
+  | 'ja_cancelado'
+  | 'corpo_grande'
+  | 'tipo_nao_suportado'
+  | 'muitas_tentativas'
+  | 'servico_indisponivel'
+  | 'erro_interno';
+
+/** Corpo de toda resposta de erro da API. */
+export interface ApiErrorBody {
+  erro: {
+    codigo: ApiErrorCode;
+    /** Mensagem em português, pronta para mostrar na tela. */
+    mensagem: string;
+    /** Erros por campo (nome do campo -> mensagem). Campos de endereço usam o nome simples: cep, logradouro... */
+    campos?: Record<string, string>;
+  };
+}
+
+export interface HealthResponse {
+  status: 'ok';
+}
+
+export interface SessionResponse {
+  usuario: User | null;
+}
+
+export interface UserResponse {
+  usuario: User;
+}
+
+export interface ProfessionalListResponse {
+  profissionais: Professional[];
+}
+
+export interface ProfessionalResponse {
+  profissional: Professional;
+}
+
+export interface TakenSlotsResponse {
+  horarios: string[];
+}
+
+export interface BookingListResponse {
+  agendamentos: Booking[];
+}
+
+export interface BookingResponse {
+  agendamento: Booking;
+}

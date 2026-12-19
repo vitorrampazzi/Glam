@@ -1,4 +1,4 @@
-import type { Professional } from '../types';
+import type { Professional } from '../types.js';
 
 /**
  * Dados de demonstração (fictícios), herdados do protótipo de 2024.

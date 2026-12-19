@@ -15,4 +15,8 @@ export default tseslint.config(
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  {
+    files: ['api/**/*.ts', 'server/**/*.ts', 'scripts/**/*.ts', '*.config.{js,ts}'],
+    languageOptions: { globals: globals.node },
+  },
 );

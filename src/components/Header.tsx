@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 import './Header.css';
 
 export function Header() {
-  const { user } = useAuth();
+  const { user, carregando } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [prosOpen, setProsOpen] = useState(false);
@@ -82,13 +82,15 @@ export function Header() {
             <li>
               <NavLink to="/quem-somos" className="header__link">Quem somos</NavLink>
             </li>
-            {user ? (
+            {/* Enquanto a sessão carrega, nenhum dos dois estados aparece, para não piscar o errado. */}
+            {!carregando && user && (
               <li>
                 <NavLink to="/minha-conta" className="btn btn--primary btn--sm header__cta">
                   Olá, {user.nome}
                 </NavLink>
               </li>
-            ) : (
+            )}
+            {!carregando && !user && (
               <>
                 <li>
                   <NavLink to="/criar-conta" className="header__link">Criar conta</NavLink>

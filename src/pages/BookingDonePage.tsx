@@ -5,6 +5,7 @@ import { usePageTitle } from '../components/PageTitle';
 import { useAuth } from '../context/AuthContext';
 import { LOCATION_LABEL } from '../data/categories';
 import { formatDateLong } from '../lib/format';
+import { maskCEP } from '../lib/masks';
 import { getBooking } from '../services/bookings';
 import { getProfessional } from '../services/catalog';
 import type { Address, Booking, Professional } from '../types';
@@ -13,13 +14,14 @@ import './BookingPage.css';
 
 interface AgendamentoCarregado {
   booking: Booking;
+  /** Só carregado no atendimento no estabelecimento, para mostrar o endereço dele. */
   professional: Professional | null;
 }
 
 function formatAddress(a: Address): string {
   const rua = [a.logradouro, a.numero].filter(Boolean).join(', ');
   const comp = a.complemento ? `, ${a.complemento}` : '';
-  return `${rua}${comp}, ${a.bairro}, ${a.cidade}, ${a.uf}, CEP ${a.cep}`;
+  return `${rua}${comp}, ${a.bairro}, ${a.cidade}, ${a.uf}, CEP ${maskCEP(a.cep)}`;
 }
 
 export default function BookingDonePage() {
@@ -32,10 +34,11 @@ export default function BookingDonePage() {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    getBooking(userId, bookingId ?? '')
-      .then((booking) => {
+    getBooking(bookingId ?? '')
+      .then(async (booking) => {
         if (!booking) return null;
-        return getProfessional(booking.professionalId).then((professional) => ({ booking, professional }));
+        const professional = booking.local === 'estabelecimento' ? await getProfessional(booking.professionalId) : null;
+        return { booking, professional };
       })
       .then((loaded) => {
         if (!cancelled) {
@@ -79,17 +82,14 @@ export default function BookingDonePage() {
     <section className="container section booking-done">
       <h1 className="section-title">{cancelado ? 'Agendamento cancelado' : 'Agendamento confirmado'}</h1>
       <DemoNotice>
-        Demonstração: este agendamento fica salvo só neste navegador e não foi enviado a nenhum profissional.
+        Este agendamento está guardado no servidor da Glam. Como os profissionais são fictícios, o pedido não foi enviado a
+        ninguém.
       </DemoNotice>
 
       <dl className="card card--dark booking-summary">
         <dt>Profissional</dt>
         <dd>
-          {professional ? (
-            <Link to={`/profissional/${booking.professionalId}`}>{professional.nome}</Link>
-          ) : (
-            'Profissional indisponível'
-          )}
+          <Link to={`/profissional/${booking.professionalId}`}>{booking.professionalNome}</Link>
         </dd>
 
         <dt>Serviço</dt>

@@ -10,10 +10,11 @@ import { ProfilePhoto } from '../components/ProfilePhoto';
 import { Rating } from '../components/Rating';
 import { useAuth } from '../context/AuthContext';
 import { getCategory, LOCATION_LABEL } from '../data/categories';
-import { availableSlots, isPastDate, TIME_SLOTS } from '../lib/calendar';
+import { ApiError } from '../lib/api';
+import { availableSlots, isPastDate, isWithinBookingWindow, TIME_SLOTS } from '../lib/calendar';
 import { formatCurrency, formatDateLong } from '../lib/format';
-import { isValidCEP } from '../lib/validation';
-import { BookingError, createBooking, takenSlots } from '../services/bookings';
+import { addressProblems, MAX_LENGTH, textProblem } from '../lib/validation';
+import { createBooking, takenSlots } from '../services/bookings';
 import { getProfessional } from '../services/catalog';
 import type { Address, Professional, ServiceLocation, User } from '../types';
 import NotFoundPage from './NotFoundPage';
@@ -21,6 +22,23 @@ import './BookingPage.css';
 
 type ErrorKey = 'servico' | 'data' | 'horario' | 'local' | 'nomeOutra' | keyof Address;
 type ErrorMap = Partial<Record<ErrorKey, string>>;
+
+/** Campos de `campos` (erro 400 da API) que têm lugar próprio no formulário. */
+const CAMPOS_DA_API: readonly ErrorKey[] = [
+  'servico',
+  'data',
+  'horario',
+  'local',
+  'cep',
+  'logradouro',
+  'numero',
+  'complemento',
+  'bairro',
+  'cidade',
+  'uf',
+];
+
+const RESUMO_CAMPOS = 'Confira os campos destacados abaixo.';
 
 export default function BookingPage() {
   const { id } = useParams();
@@ -127,23 +145,18 @@ function BookingForm({ professional, user }: { professional: Professional; user:
     if (!servico) novos.servico = 'Escolha o serviço.';
     if (!data) novos.data = 'Escolha o dia.';
     else if (isPastDate(data)) novos.data = 'Escolha um dia que ainda não passou.';
+    else if (!isWithinBookingWindow(data)) novos.data = 'Escolha um dia nos próximos 180 dias.';
     if (!horario) novos.horario = 'Escolha o horário.';
     else if (!availableSlots(data).includes(horario)) novos.horario = 'Esse horário já passou. Escolha outro.';
     if (!local) novos.local = 'Escolha onde quer ser atendido.';
-    if (local === 'domicilio') {
-      if (!isValidCEP(endereco.cep)) novos.cep = 'Informe um CEP válido.';
-      if (!endereco.logradouro.trim()) novos.logradouro = 'Informe a rua ou avenida.';
-      if (!endereco.numero.trim()) novos.numero = 'Informe o número.';
-      if (!endereco.bairro.trim()) novos.bairro = 'Informe o bairro.';
-      if (!endereco.cidade.trim()) novos.cidade = 'Informe a cidade.';
-      if (endereco.uf.trim().length < 2) novos.uf = 'Informe a UF.';
-    }
-    if (paraQuem === 'outra' && !nomeOutra.trim()) {
-      novos.nomeOutra = 'Informe o nome de quem vai receber o atendimento.';
+    if (local === 'domicilio') Object.assign(novos, addressProblems(endereco));
+    if (paraQuem === 'outra') {
+      const problemaNome = textProblem(nomeOutra, MAX_LENGTH.paraQuem, 'Informe o nome de quem vai receber o atendimento.');
+      if (problemaNome) novos.nomeOutra = problemaNome;
     }
     if (Object.keys(novos).length > 0 || local === '') {
       setErrors(novos);
-      setFormError('Confira os campos destacados abaixo.');
+      setFormError(RESUMO_CAMPOS);
       return;
     }
 
@@ -151,7 +164,7 @@ function BookingForm({ professional, user }: { professional: Professional; user:
     setFormError(null);
     setErrors({});
     try {
-      const booking = await createBooking(user.id, {
+      const booking = await createBooking({
         professionalId: professional.id,
         servico,
         data,
@@ -174,18 +187,36 @@ function BookingForm({ professional, user }: { professional: Professional; user:
       });
       navigate(`/agendamento/${booking.id}`);
     } catch (err) {
-      if (err instanceof BookingError) {
-        setFormError(err.message);
+      if (!(err instanceof ApiError)) {
+        setFormError('Não foi possível agendar agora. Tente novamente.');
+      } else if (err.codigo === 'horario_ocupado') {
+        setFormError(err.mensagem);
         setHorario('');
         takenSlots(professional.id, data)
           .then(setTaken)
           .catch(() => setTaken([]));
+      } else if (err.status === 400 && Object.keys(err.campos).length > 0) {
+        mostrarErrosDaApi(err.campos);
       } else {
-        setFormError('Não foi possível agendar agora. Tente novamente.');
+        setFormError(err.mensagem);
       }
     } finally {
       setSubmitting(false);
     }
+  }
+
+  /** Erro 400 da API: cada mensagem no seu campo; o que não tem campo próprio vai para o resumo. */
+  function mostrarErrosDaApi(campos: Record<string, string>) {
+    const novos: ErrorMap = {};
+    const resumo: string[] = [];
+    for (const [campo, mensagem] of Object.entries(campos)) {
+      const chave = CAMPOS_DA_API.find((c) => c === campo);
+      if (chave) novos[chave] = mensagem;
+      else if (campo === 'paraQuem' && paraQuem === 'outra') novos.nomeOutra = mensagem;
+      else resumo.push(mensagem);
+    }
+    setErrors(novos);
+    setFormError([...(Object.keys(novos).length > 0 ? [RESUMO_CAMPOS] : []), ...resumo].join(' '));
   }
 
   const erroData = errors.data;
@@ -204,7 +235,7 @@ function BookingForm({ professional, user }: { professional: Professional; user:
       </Link>
       <h1 className="section-title">Reservar com {professional.nome}</h1>
       <DemoNotice>
-        Demonstração: este agendamento fica salvo só neste navegador e não é enviado a nenhum profissional.
+        Este agendamento fica guardado no servidor da Glam. Os profissionais são fictícios e não recebem pedidos.
       </DemoNotice>
 
       <div className="booking__layout">
@@ -359,7 +390,7 @@ function BookingForm({ professional, user }: { professional: Professional; user:
                   id="reserva-nome-outra"
                   className="input"
                   autoComplete="off"
-                  maxLength={80}
+                  maxLength={MAX_LENGTH.paraQuem}
                   value={nomeOutra}
                   onChange={(e) => setNomeOutra(e.target.value)}
                   aria-invalid={errors.nomeOutra ? true : undefined}

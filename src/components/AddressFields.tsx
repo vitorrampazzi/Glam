@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
 import { maskCEP } from '../lib/masks';
+import { MAX_LENGTH } from '../lib/validation';
 import { CepError, lookupCep } from '../services/cep';
 import type { Address } from '../types';
 import './AddressFields.css';
@@ -157,6 +158,7 @@ export function AddressFields({ value, onChange, errors = {}, idPrefix = 'endere
         label="Rua ou avenida"
         wide
         autoComplete="address-line1"
+        maxLength={MAX_LENGTH.logradouro}
         valor={value.logradouro}
         erro={errors.logradouro}
         onValor={(v) => onChange({ ...value, logradouro: v })}
@@ -165,6 +167,7 @@ export function AddressFields({ value, onChange, errors = {}, idPrefix = 'endere
         id={`${idPrefix}-numero`}
         label="Número"
         autoComplete="off"
+        maxLength={MAX_LENGTH.numero}
         valor={value.numero}
         erro={errors.numero}
         onValor={(v) => onChange({ ...value, numero: v })}
@@ -173,6 +176,7 @@ export function AddressFields({ value, onChange, errors = {}, idPrefix = 'endere
         id={`${idPrefix}-complemento`}
         label="Complemento (opcional)"
         autoComplete="off"
+        maxLength={MAX_LENGTH.complemento}
         valor={value.complemento}
         erro={errors.complemento}
         onValor={(v) => onChange({ ...value, complemento: v })}
@@ -181,6 +185,7 @@ export function AddressFields({ value, onChange, errors = {}, idPrefix = 'endere
         id={`${idPrefix}-bairro`}
         label="Bairro"
         autoComplete="off"
+        maxLength={MAX_LENGTH.bairro}
         valor={value.bairro}
         erro={errors.bairro}
         onValor={(v) => onChange({ ...value, bairro: v })}
@@ -189,6 +194,7 @@ export function AddressFields({ value, onChange, errors = {}, idPrefix = 'endere
         id={`${idPrefix}-cidade`}
         label="Cidade"
         autoComplete="off"
+        maxLength={MAX_LENGTH.cidade}
         valor={value.cidade}
         erro={errors.cidade}
         onValor={(v) => onChange({ ...value, cidade: v })}

@@ -1,52 +1,47 @@
-import { PROFESSIONALS } from '../data/professionals';
-import type { CategoryId, Professional, ServiceLocation } from '../types';
+import { ApiError, apiRequest } from '../lib/api';
+import type {
+  CategoryId,
+  Professional,
+  ProfessionalFilter,
+  ProfessionalListResponse,
+  ProfessionalResponse,
+} from '../types';
 
-/**
- * Catálogo de profissionais.
- * Hoje lê os dados de demonstração locais; quando houver backend, só este
- * arquivo muda (as telas já consomem funções assíncronas).
- */
+/* Catálogo de profissionais, lido da API (filtro, busca e ordenação ficam no servidor). */
 
-export type SortOption = 'relevancia' | 'avaliacao' | 'menor-preco' | 'maior-preco';
+/** Formato de id de profissional aceito pela API. */
+const ID_PROFISSIONAL = /^[a-z0-9-]{1,64}$/;
 
-export interface ProfessionalFilter {
-  categoria?: CategoryId;
-  local?: ServiceLocation;
-  busca?: string;
-  ordenar?: SortOption;
+function consulta(filtro: ProfessionalFilter): string {
+  const params = new URLSearchParams();
+  if (filtro.categoria) params.set('categoria', filtro.categoria);
+  if (filtro.local) params.set('local', filtro.local);
+  const busca = filtro.busca?.trim();
+  if (busca) params.set('busca', busca);
+  if (filtro.ordenar) params.set('ordenar', filtro.ordenar);
+  if (filtro.limite !== undefined) params.set('limite', String(filtro.limite));
+  const texto = params.toString();
+  return texto ? `?${texto}` : '';
 }
 
-const normalize = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-export function filterProfessionals(list: readonly Professional[], filter: ProfessionalFilter = {}): Professional[] {
-  const term = filter.busca ? normalize(filter.busca.trim()) : '';
-  const result = list.filter(
-    (p) =>
-      (!filter.categoria || p.categoria === filter.categoria) &&
-      (!filter.local || p.locais.includes(filter.local)) &&
-      (!term || normalize(p.nome).includes(term) || p.servicos.some((s) => normalize(s).includes(term))),
-  );
-  switch (filter.ordenar) {
-    case 'avaliacao':
-      return result.sort((a, b) => b.avaliacao - a.avaliacao);
-    case 'menor-preco':
-      return result.sort((a, b) => a.precoMedio - b.precoMedio);
-    case 'maior-preco':
-      return result.sort((a, b) => b.precoMedio - a.precoMedio);
-    default:
-      return result;
-  }
+export async function listProfessionals(filtro: ProfessionalFilter = {}): Promise<Professional[]> {
+  const { profissionais } = await apiRequest<ProfessionalListResponse>('GET', `/profissionais${consulta(filtro)}`);
+  return profissionais;
 }
 
-export async function listProfessionals(filter: ProfessionalFilter = {}): Promise<Professional[]> {
-  return filterProfessionals(PROFESSIONALS, filter);
-}
-
+/** Profissional pelo id, ou null quando não existe. */
 export async function getProfessional(id: string): Promise<Professional | null> {
-  return PROFESSIONALS.find((p) => p.id === id) ?? null;
+  if (!ID_PROFISSIONAL.test(id)) return null;
+  try {
+    const { profissional } = await apiRequest<ProfessionalResponse>('GET', `/profissionais/${encodeURIComponent(id)}`);
+    return profissional;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404 && err.codigo === 'nao_encontrado') return null;
+    throw err;
+  }
 }
 
 /** Destaques da home: os mais bem avaliados de cada categoria. */
 export async function listFeatured(categoria: CategoryId, limit = 3): Promise<Professional[]> {
-  return filterProfessionals(PROFESSIONALS, { categoria, ordenar: 'avaliacao' }).slice(0, limit);
+  return listProfessionals({ categoria, ordenar: 'avaliacao', limite: limit });
 }

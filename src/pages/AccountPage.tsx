@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Avatar } from '../components/Avatar';
 import { DemoNotice } from '../components/DemoNotice';
@@ -6,17 +6,24 @@ import { Icon } from '../components/Icon';
 import { usePageTitle } from '../components/PageTitle';
 import { useAuth } from '../context/AuthContext';
 import { LOCATION_LABEL } from '../data/categories';
-import { isUpcoming } from '../lib/calendar';
+import { ApiError } from '../lib/api';
+import { businessNow, isUpcoming } from '../lib/calendar';
 import { formatDateBR, formatDateLong } from '../lib/format';
 import { maskCellphone } from '../lib/masks';
-import { BookingError, cancelBooking, listBookings } from '../services/bookings';
-import { getProfessional } from '../services/catalog';
+import { cancelBooking, listBookings } from '../services/bookings';
 import type { Booking } from '../types';
 import './AccountPage.css';
 
+const ERRO_GENERICO = 'Algo deu errado. Tente de novo em instantes.';
+
+/** Dia (DD/MM/AAAA) em São Paulo de um instante ISO; vazio se o texto não for uma data. */
+function diaEmSaoPaulo(iso: string): string {
+  const instante = new Date(iso);
+  return Number.isNaN(instante.getTime()) ? '' : formatDateBR(businessNow(instante).date);
+}
+
 interface AgendamentoCardProps {
   booking: Booking;
-  nome: string;
   historico: boolean;
   confirmando: boolean;
   onPedirCancelamento: () => void;
@@ -26,13 +33,13 @@ interface AgendamentoCardProps {
 
 function AgendamentoCard({
   booking: b,
-  nome,
   historico,
   confirmando,
   onPedirCancelamento,
   onConfirmar,
   onManter,
 }: AgendamentoCardProps) {
+  const nome = b.professionalNome;
   return (
     <article className="card card--dark account-booking">
       <div className="account-booking__head">
@@ -78,33 +85,109 @@ function AgendamentoCard({
   );
 }
 
+/** Seção "Excluir conta": pede a senha e, se der certo, volta para a home com o aviso. */
+function ExcluirConta() {
+  const { deleteAccount } = useAuth();
+  const navigate = useNavigate();
+  const [senha, setSenha] = useState('');
+  const [erroSenha, setErroSenha] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+
+  async function excluir(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (senha === '') {
+      setErroSenha('Informe a senha.');
+      document.getElementById('excluir-senha')?.focus();
+      return;
+    }
+    setExcluindo(true);
+    setErro(null);
+    setErroSenha(null);
+    try {
+      await deleteAccount(senha, () => navigate('/', { replace: true, state: { aviso: 'Sua conta foi excluída.' } }));
+    } catch (err) {
+      const erroDoCampo =
+        err instanceof ApiError ? (err.campos.senha ?? (err.codigo === 'senha_incorreta' ? err.mensagem : null)) : null;
+      if (erroDoCampo) {
+        setErroSenha(erroDoCampo);
+        document.getElementById('excluir-senha')?.focus();
+      } else {
+        setErro(err instanceof ApiError ? err.mensagem : ERRO_GENERICO);
+      }
+      setSenha('');
+      setExcluindo(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="conta-excluir">
+      <h2 id="conta-excluir" className="account__subtitle">
+        Excluir conta
+      </h2>
+      <div className="card">
+        <p>
+          Ao excluir, sua conta e todos os seus agendamentos são apagados do servidor da Glam. Não dá para desfazer.
+        </p>
+        {erro && (
+          <p className="alert alert--error" role="alert">
+            {erro}
+          </p>
+        )}
+        <form noValidate onSubmit={excluir}>
+          <div className="field">
+            <label className="field__label" htmlFor="excluir-senha">
+              Confirme com sua senha
+            </label>
+            <input
+              className="input"
+              id="excluir-senha"
+              type="password"
+              autoComplete="current-password"
+              maxLength={64}
+              value={senha}
+              onChange={(e) => {
+                setSenha(e.target.value);
+                setErroSenha(null);
+              }}
+              aria-invalid={erroSenha ? true : undefined}
+              aria-describedby={erroSenha ? 'excluir-senha-erro' : undefined}
+            />
+            {erroSenha && (
+              <p className="field__error" id="excluir-senha-erro" role="alert">
+                {erroSenha}
+              </p>
+            )}
+          </div>
+          <button type="submit" className="btn btn--danger" disabled={excluindo}>
+            {excluindo ? 'Excluindo...' : 'Excluir minha conta'}
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+}
+
 export default function AccountPage() {
   usePageTitle('Minha conta');
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [agora] = useState(() => new Date());
   const [bookings, setBookings] = useState<Booking[] | null>(null); // null = carregando
-  const [names, setNames] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [saindo, setSaindo] = useState(false);
+  const [erroSair, setErroSair] = useState<string | null>(null);
   const userId = user?.id;
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    listBookings(userId)
-      .then(async (lista) => {
-        const ids = [...new Set(lista.map((b) => b.professionalId))];
-        const pares = await Promise.all(
-          ids.map(async (id) => {
-            const profissional = await getProfessional(id);
-            return [id, profissional?.nome ?? 'Profissional indisponível'] as const;
-          }),
-        );
+    listBookings()
+      .then((lista) => {
         if (cancelled) return;
-        setNames(Object.fromEntries(pares));
         setBookings(lista);
         setFailed(false);
       })
@@ -123,39 +206,49 @@ export default function AccountPage() {
   const historico = bookings?.filter((b) => !ehProximo(b)).reverse() ?? [];
   const carregando = bookings === null && !failed;
 
-  // Mesma transição: a rota "/" e o usuário nulo entram juntos, sem passar pelo RequireAuth.
-  function sair() {
-    navigate('/', { replace: true });
-    startTransition(() => signOut());
-  }
-
-  async function cancelar(id: string) {
-    if (!userId) return;
-    setCancelError(null);
+  // A API confirma a saída; depois a rota "/" e o usuário nulo entram juntos, sem passar pelo RequireAuth.
+  async function sair() {
+    setErroSair(null);
+    setSaindo(true);
     try {
-      await cancelBooking(userId, id);
-      setConfirmingId(null);
-      setReload((n) => n + 1);
+      await signOut(() => navigate('/', { replace: true }));
     } catch (err) {
-      setCancelError(
-        err instanceof BookingError ? err.message : 'Não foi possível cancelar. Tente novamente.',
-      );
+      setErroSair(err instanceof ApiError ? err.mensagem : ERRO_GENERICO);
+      setSaindo(false);
     }
   }
 
-  const nomeDe = (b: Booking): string => names[b.professionalId] ?? '...';
+  async function cancelar(id: string) {
+    setCancelError(null);
+    try {
+      await cancelBooking(id);
+      setConfirmingId(null);
+      setReload((n) => n + 1);
+    } catch (err) {
+      setCancelError(err instanceof ApiError ? err.mensagem : 'Não foi possível cancelar. Tente novamente.');
+    }
+  }
 
   return (
     <section className="container section account">
       <div className="account__head">
         <h1 className="section-title">Minha conta</h1>
-        <button type="button" className="btn btn--outline" onClick={sair}>
+        <button type="button" className="btn btn--outline" onClick={sair} disabled={saindo}>
           <Icon name="logout" size={18} />
           Sair
         </button>
       </div>
 
-      <DemoNotice>Demonstração: seus dados e agendamentos ficam salvos só neste navegador.</DemoNotice>
+      {erroSair && (
+        <p className="alert alert--error" role="alert">
+          {erroSair}
+        </p>
+      )}
+
+      <DemoNotice>
+        Seus dados e agendamentos ficam guardados no servidor da Glam. Os profissionais são fictícios e não recebem
+        pedidos.
+      </DemoNotice>
 
       <section className="card account__data" aria-labelledby="conta-dados">
         <h2 id="conta-dados" className="account__subtitle">
@@ -178,7 +271,7 @@ export default function AccountPage() {
               : `${user.endereco.logradouro}, ${user.endereco.numero}, ${user.endereco.bairro}, ${user.endereco.cidade}, ${user.endereco.uf}`}
           </dd>
           <dt>Conta criada em</dt>
-          <dd>{formatDateBR(user.criadoEm.slice(0, 10))}</dd>
+          <dd>{diaEmSaoPaulo(user.criadoEm)}</dd>
         </dl>
       </section>
 
@@ -211,7 +304,6 @@ export default function AccountPage() {
                 <li key={b.id}>
                   <AgendamentoCard
                     booking={b}
-                    nome={nomeDe(b)}
                     historico={false}
                     confirmando={confirmingId === b.id}
                     onPedirCancelamento={() => setConfirmingId(b.id)}
@@ -234,7 +326,6 @@ export default function AccountPage() {
                 <li key={b.id}>
                   <AgendamentoCard
                     booking={b}
-                    nome={nomeDe(b)}
                     historico
                     confirmando={false}
                     onPedirCancelamento={() => undefined}
@@ -247,6 +338,8 @@ export default function AccountPage() {
           )}
         </>
       )}
+
+      <ExcluirConta />
     </section>
   );
 }

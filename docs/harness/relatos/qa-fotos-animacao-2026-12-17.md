@@ -36,7 +36,7 @@ Um critério de layout não foi cumprido ao pé da letra (topo da grade na home 
    - Passo para reproduzir: `npm run build`, `vite preview` na porta 4173, abrir `/` em 1280 px e medir `.home-hero__photos` contra `.home-hero__text`.
    - Esperado: topo da grade próximo do topo do texto (diferença de até 120 px, critério usado neste teste).
    - Obtido: topo da grade em 145 px, topo do texto em 310 px (diferença de 165 px). A grade está centralizada verticalmente em relação ao texto.
-   - Captura: `/tmp/claude-0/-home-user/b0327b7d-6d00-5c7f-99e6-ea159a6513dc/scratchpad/qa3/home-1280.png`.
+   - Captura: `home-1280.png`, na pasta de rascunho da sessão de QA (fora do repositório, já apagada).
    - Não é quebra de layout. Para cumprir o critério literal, bastaria `align-items: start` nesse bloco. Quem decide é o dono.
 
 ## Não executado
@@ -54,7 +54,7 @@ Um critério de layout não foi cumprido ao pé da letra (topo da grade na home 
 
 ## Capturas e logs
 
-Pasta: `/tmp/claude-0/-home-user/b0327b7d-6d00-5c7f-99e6-ea159a6513dc/scratchpad/qa3/`
+Pasta: a pasta de rascunho da sessão de QA (`qa3/`), fora do repositório e já apagada.
 
 - `home-1280.png`, `home-320.png`, `perfil-ana-1280.png` (conferidas com a ferramenta de leitura de imagem: fotos aparecem, layout íntegro).
 - `lint.log`, `typecheck.log`, `test.log`, `build.log`, `run.log` (saída do script `qa-fotos.js`), `resumo.json`.

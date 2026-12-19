@@ -1,6 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { setApiTransport } from '../lib/api';
 import { renderRoute } from '../test/renderRoute';
+import { fakeApi } from '../test/fakeApi';
 import { signUp } from '../services/auth';
 
 const CONTA = {
@@ -10,7 +12,7 @@ const CONTA = {
   celular: '(11) 91234-5678',
   cpf: '529.982.247-25',
   nascimento: '2000-06-15',
-  senha: 'abc12345',
+  senha: 'Vento7Mar2026',
   endereco: null,
 };
 
@@ -126,5 +128,146 @@ describe('rotas protegidas sem login', () => {
     const { router } = renderRoute(path);
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'));
     expect(router.state.location.search).toContain('voltar=');
+  });
+});
+
+/** Segura a resposta de GET /api/sessao até o teste liberar; o resto vai direto para a API falsa. */
+function segurarSessao(): () => void {
+  let liberar = () => {};
+  const pendente = new Promise<void>((resolve) => {
+    liberar = resolve;
+  });
+  setApiTransport(async (url, init) => {
+    if (url === '/api/sessao' && (init.method ?? 'GET') === 'GET') await pendente;
+    return fakeApi.transport(url, init);
+  });
+  return liberar;
+}
+
+describe('enquanto a sessão carrega', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 17, 10, 0, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('o cabeçalho não mostra Entrar, Criar conta nem Olá; depois mostra o estado certo (logada)', async () => {
+    await criarContaLogada();
+    const liberar = segurarSessao();
+    renderRoute('/quem-somos');
+
+    const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
+    expect(nav.queryByRole('link', { name: 'Entrar' })).toBeNull();
+    expect(nav.queryByRole('link', { name: 'Criar conta' })).toBeNull();
+    expect(nav.queryByRole('link', { name: /^Olá/ })).toBeNull();
+
+    liberar();
+    expect(await nav.findByRole('link', { name: 'Olá, Ana' })).toHaveAttribute('href', '/minha-conta');
+    expect(nav.queryByRole('link', { name: 'Entrar' })).toBeNull();
+  });
+
+  it('o cabeçalho não mostra Entrar enquanto carrega; depois mostra Entrar e Criar conta (sem sessão)', async () => {
+    const liberar = segurarSessao();
+    renderRoute('/quem-somos');
+
+    const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
+    expect(nav.queryByRole('link', { name: 'Entrar' })).toBeNull();
+    expect(nav.queryByRole('link', { name: 'Criar conta' })).toBeNull();
+
+    liberar();
+    expect(await nav.findByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
+    expect(nav.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/criar-conta');
+    expect(nav.queryByRole('link', { name: /^Olá/ })).toBeNull();
+  });
+
+  it('rota protegida mostra "Carregando..." e não manda para /entrar antes da resposta', async () => {
+    await criarContaLogada();
+    const liberar = segurarSessao();
+    const { router } = renderRoute('/minha-conta');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando...');
+    expect(router.state.location.pathname).toBe('/minha-conta');
+
+    liberar();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Minha conta' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/minha-conta');
+  });
+});
+
+describe('API fora do ar', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('home sem conexão mostra o erro dos destaques e o cabeçalho mostra Entrar', async () => {
+    fakeApi.setOffline(true);
+    renderRoute('/');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os profissionais. Tente novamente mais tarde.',
+    );
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+  });
+
+  it('categoria com serviço indisponível mostra o erro da lista', async () => {
+    fakeApi.setUnavailable(true);
+    renderRoute('/profissionais/barbeiro');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os profissionais. Tente novamente.',
+    );
+  });
+
+  it('perfil sem conexão mostra o erro do perfil', async () => {
+    fakeApi.setOffline(true);
+    renderRoute('/profissional/cabeleireiro-ana-silva');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar este perfil. Tente novamente.');
+  });
+
+  it('perfil com serviço indisponível mostra o erro do perfil, não a página não encontrada', async () => {
+    fakeApi.setUnavailable(true);
+    renderRoute('/profissional/cabeleireiro-ana-silva');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar este perfil. Tente novamente.');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeNull();
+  });
+
+  it.each([
+    ['sem conexão', () => fakeApi.setOffline(true)],
+    ['serviço indisponível', () => fakeApi.setUnavailable(true)],
+  ])('minha conta (%s) termina em /entrar', async (_nome, derrubar) => {
+    await criarContaLogada();
+    derrubar();
+    const { router } = renderRoute('/minha-conta');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Faça seu login' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/entrar');
+    expect(router.state.location.search).toBe('?voltar=%2Fminha-conta');
+  });
+
+  // O login sem conexão está em LoginPage.test.tsx ("API fora do ar: o login mostra a mensagem de rede").
+});
+
+describe('dados no navegador', () => {
+  it('nenhuma página grava conta, sessão ou agendamento no armazenamento do navegador', async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute('/criar-conta');
+    await user.type(screen.getByLabelText('Nome'), 'Ana');
+    await user.type(screen.getByLabelText('Sobrenome'), 'Souza');
+    await user.type(screen.getByLabelText('Data de nascimento'), '2000-06-15');
+    await user.type(screen.getByLabelText('Celular'), '11912345678');
+    await user.type(screen.getByLabelText('CPF'), '52998224725');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
+    await user.type(screen.getByLabelText('Confirmar e-mail'), 'ana@exemplo.com');
+    await user.type(screen.getByLabelText('Senha'), 'Vento7Mar2026');
+    await user.type(screen.getByLabelText('Confirmar senha'), 'Vento7Mar2026');
+    await user.click(screen.getByRole('button', { name: 'Criar sua conta' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Minha conta' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/minha-conta');
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    for (const chamada of fakeApi.calls) {
+      expect(JSON.stringify(chamada.body ?? {})).not.toContain('userId');
+    }
   });
 });
